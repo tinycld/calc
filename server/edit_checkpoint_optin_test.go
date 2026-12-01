@@ -3,7 +3,7 @@ package calc
 import (
 	"testing"
 
-	"github.com/pocketbase/pocketbase"
+	"ganigeorgiev.com/pocketbase/pocketbase"
 
 	"tinycld.org/core/realtime"
 )
