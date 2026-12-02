@@ -3,7 +3,7 @@ package calc
 import (
 	_ "embed"
 
-	"github.com/pocketbase/pocketbase"
+	"ganigeorgiev.com/pocketbase/pocketbase"
 
 	"tinycld.org/core/blankfile"
 	"tinycld.org/core/oauth"
