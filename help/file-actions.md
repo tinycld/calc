@@ -34,7 +34,7 @@ order: 160
 
 ## Make a copy
 
-**File → Make a copy** clones the workbook. The current `.xlsx` blob is duplicated into a new Drive item, and the copy opens in a new tab/window so you keep the original handy. The copy is independent — edits don't propagate back to the source.
+**File → Make a copy** clones the workbook. Type a name for the copy, then pick the Drive folder to put it in (the workbook's own folder is selected first) and confirm. The current `.xlsx` file is duplicated into a new Drive item, and the copy opens in place of the original. The copy is independent — edits don't propagate back to the source.
 
 ## Rename
 

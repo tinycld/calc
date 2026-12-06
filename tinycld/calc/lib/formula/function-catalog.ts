@@ -1,15 +1,15 @@
 // Static catalog of HyperFormula's built-in functions for the
 // `calc:functions` help topic. Sourced from
 // https://hyperformula.handsontable.com/guide/built-in-functions.html
-// for HF 3.2.0. Refresh by re-running scripts/build-function-catalog
-// when bumping the hyperformula dep — the docs page is the canonical
-// source for descriptions and signatures.
+// for HF 3.5.0. The catalog is curated by hand: when bumping the
+// hyperformula dep, edit it against that docs page (the canonical
+// source for descriptions and signatures), then run
+// scripts/build-function-help.ts to regenerate help/functions.md.
 //
 // Keyed by category so the help-topic generator can emit a section per
 // group. Function names match HyperFormula.getRegisteredFunctionNames
-// ('enGB'). Functions documented but not registered in this version
-// (TEXTJOIN, SEQUENCE, PERCENTILE*, QUARTILE*) are omitted; VERSION is
-// registered but not documented and is described here directly.
+// ('enGB'), all 423 of them in HF 3.5.0; VERSION is registered but not
+// documented and is described here directly.
 
 export interface FunctionEntry {
     name: string
@@ -562,6 +562,12 @@ export const FUNCTION_CATALOG: FunctionCategory[] = [
                 name: 'TEXT',
                 syntax: 'TEXT(Number, Format)',
                 description: 'Converts a number into text according to a given format.',
+            },
+            {
+                name: 'TEXTJOIN',
+                syntax: 'TEXTJOIN(Delimiter, IgnoreEmpty, Text1, Text2, ...TextN)',
+                description:
+                    'Joins text from strings and ranges with a delimiter; IgnoreEmpty skips empty values.',
             },
             { name: 'TRIM', syntax: 'TRIM("Text")', description: 'Strips extra spaces from text.' },
             {
@@ -1194,6 +1200,23 @@ export const FUNCTION_CATALOG: FunctionCategory[] = [
                 description: 'Returns the Pearson correlation coefficient between two datasets.',
             },
             {
+                name: 'PERCENTILE',
+                syntax: 'PERCENTILE(Data, K)',
+                description: 'Returns the k-th percentile of a dataset. Same as PERCENTILE.INC.',
+            },
+            {
+                name: 'PERCENTILE.INC',
+                syntax: 'PERCENTILE.INC(Data, K)',
+                description:
+                    'Returns the k-th percentile of a dataset, where K is from 0 to 1 inclusive.',
+            },
+            {
+                name: 'PERCENTILE.EXC',
+                syntax: 'PERCENTILE.EXC(Data, K)',
+                description:
+                    'Returns the k-th percentile of a dataset, where K is from 0 to 1 exclusive.',
+            },
+            {
                 name: 'PHI',
                 syntax: 'PHI(X)',
                 description: 'Returns the probability density of the standard normal distribution.',
@@ -1212,6 +1235,23 @@ export const FUNCTION_CATALOG: FunctionCategory[] = [
                 name: 'POISSONDIST',
                 syntax: 'POISSONDIST(X, Mean, Cumulative)',
                 description: 'Returns the Poisson distribution density.',
+            },
+            {
+                name: 'QUARTILE',
+                syntax: 'QUARTILE(Data, Quart)',
+                description: 'Returns a quartile of a dataset. Same as QUARTILE.INC.',
+            },
+            {
+                name: 'QUARTILE.INC',
+                syntax: 'QUARTILE.INC(Data, Quart)',
+                description:
+                    'Returns a quartile of a dataset, where Quart is from 0 (minimum) to 4 (maximum).',
+            },
+            {
+                name: 'QUARTILE.EXC',
+                syntax: 'QUARTILE.EXC(Data, Quart)',
+                description:
+                    'Returns a quartile of a dataset, where Quart is from 1 to 3 (percentiles exclusive of 0 and 1).',
             },
             {
                 name: 'RSQ',
@@ -1559,6 +1599,12 @@ export const FUNCTION_CATALOG: FunctionCategory[] = [
                 syntax: 'XNPV(Rate, Payments, Dates)',
                 description:
                     'Returns the net present value for a schedule of irregular cash flows.',
+            },
+            {
+                name: 'XIRR',
+                syntax: 'XIRR(Values, Dates[, Guess])',
+                description:
+                    'Returns the internal rate of return for a schedule of irregular cash flows.',
             },
         ],
     },
@@ -2088,6 +2134,103 @@ export const FUNCTION_CATALOG: FunctionCategory[] = [
                 name: 'ARRAY_CONSTRAIN',
                 syntax: 'ARRAY_CONSTRAIN(Array, Height, Width)',
                 description: 'Truncates an array to the given dimensions.',
+            },
+            {
+                name: 'SEQUENCE',
+                syntax: 'SEQUENCE(Rows[, Cols[, Start[, Step]]])',
+                description: 'Returns an array of sequential numbers.',
+            },
+            {
+                name: 'SORT',
+                syntax: 'SORT(Range[, SortIndex[, SortOrder[, ByCol]]])',
+                description:
+                    'Sorts a range by one row or column; SortOrder is 1 (ascending) or -1 (descending).',
+            },
+            {
+                name: 'UNIQUE',
+                syntax: 'UNIQUE(Range[, ByCol[, ExactlyOnce]])',
+                description: 'Returns the unique rows (or columns) of a range.',
+            },
+            {
+                name: 'VSTACK',
+                syntax: 'VSTACK(Range1, Range2, ...RangeN)',
+                description: 'Stacks ranges vertically into one array.',
+            },
+            {
+                name: 'HSTACK',
+                syntax: 'HSTACK(Range1, Range2, ...RangeN)',
+                description: 'Stacks ranges horizontally into one array.',
+            },
+        ],
+    },
+    {
+        title: 'Database',
+        entries: [
+            {
+                name: 'DAVERAGE',
+                syntax: 'DAVERAGE(Database, Field, Criteria)',
+                description:
+                    'Returns the average of a field over the database rows that match the criteria.',
+            },
+            {
+                name: 'DCOUNT',
+                syntax: 'DCOUNT(Database, Field, Criteria)',
+                description: 'Counts the numeric values of a field in the matching database rows.',
+            },
+            {
+                name: 'DCOUNTA',
+                syntax: 'DCOUNTA(Database, Field, Criteria)',
+                description:
+                    'Counts the non-empty values of a field in the matching database rows.',
+            },
+            {
+                name: 'DGET',
+                syntax: 'DGET(Database, Field, Criteria)',
+                description: 'Returns the one value of a field that matches the criteria.',
+            },
+            {
+                name: 'DMAX',
+                syntax: 'DMAX(Database, Field, Criteria)',
+                description: 'Returns the maximum of a field in the matching database rows.',
+            },
+            {
+                name: 'DMIN',
+                syntax: 'DMIN(Database, Field, Criteria)',
+                description: 'Returns the minimum of a field in the matching database rows.',
+            },
+            {
+                name: 'DPRODUCT',
+                syntax: 'DPRODUCT(Database, Field, Criteria)',
+                description: 'Returns the product of a field in the matching database rows.',
+            },
+            {
+                name: 'DSTDEV',
+                syntax: 'DSTDEV(Database, Field, Criteria)',
+                description:
+                    'Returns the sample standard deviation of a field in the matching database rows.',
+            },
+            {
+                name: 'DSTDEVP',
+                syntax: 'DSTDEVP(Database, Field, Criteria)',
+                description:
+                    'Returns the population standard deviation of a field in the matching database rows.',
+            },
+            {
+                name: 'DSUM',
+                syntax: 'DSUM(Database, Field, Criteria)',
+                description: 'Returns the sum of a field in the matching database rows.',
+            },
+            {
+                name: 'DVAR',
+                syntax: 'DVAR(Database, Field, Criteria)',
+                description:
+                    'Returns the sample variance of a field in the matching database rows.',
+            },
+            {
+                name: 'DVARP',
+                syntax: 'DVARP(Database, Field, Criteria)',
+                description:
+                    'Returns the population variance of a field in the matching database rows.',
             },
         ],
     },

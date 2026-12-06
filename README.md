@@ -22,13 +22,14 @@ Editing features:
 - Cell editing — type to enter, double-click to edit in place, Enter /
   Tab navigation, ⌘Z / ⌘⇧Z undo + redo backed by `Y.UndoManager`
 - Formulas via **HyperFormula** running client-side, with formula-bar
-  editing, autocomplete by function name, the full HyperFormula
-  function set surfaced through **Help → Function list**, and a
+  editing, autocomplete by function name, every registered HyperFormula
+  function listed in **Help → Function list** (a hand-curated catalog,
+  `lib/formula/function-catalog.ts`, matched to HF 3.5.0), and a
   rewrite layer that keeps cross-sheet refs and inserted/deleted rows
   and columns in sync (`lib/formula/`)
-- Cell formatting — font (size / color), fill color, text
-  styles (**bold / italic / underline / strike**), horizontal
-  alignment, per-edge borders with presets, a **Format painter**
+- Cell formatting — font (family / size / color), fill color, text
+  styles (**bold / italic / underline / strike**), horizontal and
+  vertical alignment, per-edge borders with presets, a **Format painter**
   toolbar button that stamps one cell's style onto a range
   (`FormatPainterOverlay`), and a clear-formatting shortcut (⌘\)
 - Number formats — preset registry (currency, percent, decimal
@@ -36,8 +37,11 @@ Editing features:
 - Structural mutations — insert / delete rows and columns, merge
   cells, column / row resize (drag the gridline; double-click a
   column gridline to auto-fit, a row gridline to reset to the
-  default height), per-sheet tab color, hide / unhide sheets, freeze panes
-  (rows / columns / up to selection)
+  default height), freeze panes (rows / columns / up to selection).
+  Sheets: **Add sheet** on the tab bar; the tab's context menu has
+  Rename, Duplicate, Delete, Move left / right, Hide and Change color;
+  hidden sheets come back from the tab bar's "⋯" **Show hidden sheets**
+  menu or **View → Hidden sheets**
 - Copy / cut / paste with a **marching-ants cut overlay**, paste
   special (**Values only** / **Format only** in the Edit menu;
   **Formulas only** / **Transposed** via shortcut and the cell context
@@ -45,38 +49,51 @@ Editing features:
   and Sheets (`lib/clipboard/`)
 - **Fill handle** — drag the selected range's corner to extend a
   series; the detector (`lib/fill/detect-series.ts`) handles linear
-  numeric, date, and weekday patterns; on web, holding shift as the drag
+  numeric and date patterns, month and weekday names, text with a
+  numeric suffix (`Item 1`, `Item 2`), and formulas (references
+  shift); anything else is copied; on web, holding shift as the drag
   STARTS extends the selection instead of filling
+- **Hyperlinks** — the toolbar's **Insert link** button opens
+  `LinkDialog` (an empty URL removes the link); a chip under the
+  selected linked cell opens, edits or removes it. A link to
+  `#Sheet2!A1` jumps inside the workbook. Links round-trip with the
+  xlsx hyperlinks (`components/link/`, `server/hyperlinks.go`)
 - Sort and filter — single-column sort, filter banner with
   per-column predicates (`lib/sort.ts`, `lib/filter.ts`)
 - **Named ranges** — assign workbook-defined names to a cell, range,
   or constant and use them in formulas; managed from **Data → Named
   ranges** or the right-click **Define name from selection** action
-  (`lib/named-ranges/`, `hooks/use-named-ranges.ts`)
+  (`lib/named-ranges/`, `hooks/use-named-ranges.ts`). Names live only
+  in the `namedRanges` Y.Map: the server does not read or write xlsx
+  defined names, so names are not in the saved or downloaded xlsx and
+  are lost when the doc is re-seeded from the file
 - **Conditional formatting** — rule-based cell highlighting
   (`lib/conditional-format/`); rules round-trip through the xlsx
   conditional-format XML on save
 - **Pivot tables** — toolbar **Insert pivot table** button pre-fills
   the dialog with the current selection; rows / columns / values /
   filters fields, per-filter selections, grand-total + subtotal
-  toggles. The pivot definition lives in a dedicated `pivots` Y.Map;
-  the materialized output range lives in the target sheet's cells
-  (`lib/pivot/`)
+  toggles. The pivot definition lives in a dedicated `pivots` Y.Map.
+  Each pivot owns a dedicated output sheet; each client renders it
+  from the pivot engine's output, and nothing is written into `cells`
+  (`lib/pivot/`, `components/pivot/PivotGrid.tsx`)
 - Per-cell **threaded comments** (`useCellComments`,
-  `CommentPopover`, `CommentIndicator`), persisted in PocketBase and
-  written to the xlsx as classic cell notes on save; **View → Show
-  comments** opens core's comment drawer listing every thread in the
-  workbook (`components/comments/CalcCommentDrawer.tsx`)
+  `CommentPopover`, `CommentIndicator`) with @mentions, persisted in
+  PocketBase and written to the xlsx as classic cell notes on save;
+  **View → Show comments** opens core's comment drawer listing every
+  thread in the workbook (`components/comments/CalcCommentDrawer.tsx`)
 - **Live presence** — peer cursors, selections, and "who's editing
   this cell" through Yjs awareness
-- Find and replace (`FindReplaceDialog`) — match scope, case
-  sensitivity, replace one / replace all
+- Find and replace (`FindReplaceDialog`) — **Match case**, **Whole
+  cell**, **Regex**, **In formulas** and **All sheets** (else the
+  active sheet only) toggles, replace one / replace all
 - CSV import (with a preview dialog so you can check the delimiter
   before committing) and CSV export, per active sheet or every sheet
   (`lib/csv/`)
-- **Save version** — snapshots the current xlsx + Yjs state into a
-  `drive_item_versions` row so a named state can be restored later
-  from Drive's version history
+- **Save version** — drive flushes the live room, then snapshots the
+  stored xlsx file into a `drive_item_versions` row so a named state
+  can be restored later from Drive's version history (no Yjs state is
+  stored; calc registers no `versionhooks` hook)
 - File actions — **New spreadsheet**, **Open**, **Make a copy**,
   **Share** (Drive's share dialog rendered inside the editor),
   **Rename**, **Move to trash**, **Details**, and a **Download**
@@ -95,7 +112,7 @@ Editing features:
   print sheet on iPad
 - Landing panel (**No-File panel**) — when the workspace has no
   last-opened workbook, the rail surfaces **New sheet** / **Upload
-  files** / **Recent files**; otherwise the rail deep-links straight
+  files** / **Recent files** / **All files**; otherwise the rail deep-links straight
   back to the most recent spreadsheet
 - Anonymous share links — viewer / commentor anon visitors land
   read-only with the editor mounted; the server resolves the
@@ -200,13 +217,18 @@ For manual iPad release-gating, see `tinycld/calc/tests/manual/ipad-smoke.md`.
 A Sheets-style menubar sits above the toolbar:
 
 - **File** — New spreadsheet, New from template… (shown only when a
-  `.tmpl.xlsx` exists in Drive), Open, Import, Make a copy (clones the
-  workbook's xlsx blob into a new drive_items row and opens it), Export
+  `.tmpl.xlsx` exists in Drive), Open, Import, Make a copy (a name
+  prompt, then drive's `CopyToFolderDialog` folder picker, mounted in
+  `screens/[id].tsx`; on confirm it clones the workbook's xlsx blob into
+  a new drive_items row and opens it), Export
   as template… (hidden when the workbook already is one), Share
   (Drive's share dialog rendered directly inside the editor — gated on
   EditorMount `capabilities.canUseFileActions` so guest/anon share-link
-  visitors don't see it), Save version (snapshots the current xlsx +
-  yjs state for later restore from Drive's version history), a
+  visitors don't see it), Save version (flushes the room, then snapshots
+  the stored xlsx for later restore from Drive's version history),
+  Automatically version while editing (a check item, shown only to
+  users who can write the workbook; drive's `useAutoVersions` stores the
+  choice, and the org default applies until one is set), a
   **Download** submenu (Download as CSV — current sheet / all sheets —
   and Download as PDF, which calls drive's server-side `exportItem`),
   Rename, Move to trash, Details, Print (⌘P). The Download submenu is
@@ -219,7 +241,9 @@ A Sheets-style menubar sits above the toolbar:
 - **Edit** — Undo, Redo, Cut, Copy, Paste, Paste special (Values only,
   Format only — Formulas only and Transposed are reachable by shortcut
   and from the cell context menu), Find and replace (⌘⇧H).
-- **View** — Freeze (rows / columns / up to selection / Unfreeze), Show
+- **View** — Freeze (rows / columns / up to selection / Unfreeze), Show →
+  Gridlines (a check item that hides or shows the active sheet's
+  gridlines; stored as the sheet's `hideGridLines`), Show
   comments (opens the workbook-wide comment drawer), Hidden sheets
   (re-show a hidden tab).
 - **Format** — Number (preset registry), Text (Bold / Italic / Underline /
@@ -228,9 +252,11 @@ A Sheets-style menubar sits above the toolbar:
   vertically / Unmerge), Conditional formatting, Clear formatting (⌘\\).
 - **Data** — Sort range, Create / Remove filter, Named ranges. (Pivot
   tables are created from a toolbar button, not the Data menu.)
-- **Help** — Search help (⌘/), Keyboard shortcuts, Function list (every
-  HyperFormula function name), Browse calc help (opens the package's
-  topic index).
+- **Help** — Search help (⌘/), Keyboard shortcuts, Function list (the
+  curated catalog of HyperFormula functions), Browse calc help (opens the package's
+  topic index), Report an issue (opens a pre-filled GitHub issue for
+  the manifest's `repository.url`; hidden when the package declares
+  none).
 
 The toolbar (`components/Toolbar.tsx`) is built on core's
 `ResponsiveToolbar`: each control is declared once as a `ToolbarItem`
@@ -238,8 +264,9 @@ with both an in-row element and an `overflow` row, and whatever does
 not fit the current width folds into a trailing **More** menu (the
 pickers become submenus there). It carries the core formatting
 controls (Undo/Redo, Format painter, number format, currency / percent
-/ decimal stepper, font size, bold / italic / underline / strike, text
-color, fill color, borders, horizontal alignment, find), plus an
+/ decimal stepper, font family, font size, bold / italic / underline /
+strike, text color, fill color, borders, horizontal and vertical
+alignment, insert link, insert comment, find), plus an
 "Insert pivot table" button (`usePivotInsert` from
 `components/pivot/PivotInsertButton.tsx`) that opens the new-pivot
 dialog pre-filled with the current selection and active sheet — the
@@ -285,10 +312,13 @@ are menu-only.
 │   SaveCoordinator  (debounce 3s, ceiling 15s, final ≤30s)            │
 │        │                                                             │
 │        ▼                                                             │
-│   persist.SaveRoom: read original xlsx → snapshot ycrdt.Doc →        │
-│                     overlay (sheets, dimensions, row/col sizes,      │
-│                     row styles, cells, formulas, comments) →         │
+│   persist.SaveRoom: base xlsx (the last save's bytes, else the       │
+│                     stored file) → snapshot ycrdt.Doc →              │
+│                     overlay (sheets + sheet facts, row/col sizes,    │
+│                     row styles, cells, formulas, links, comments,    │
+│                     conditional formats, pivots) →                   │
 │                     write via pkg/xlsx edit → save drive_items.file  │
+│                     + preview hashes; stash the preview payload      │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -315,7 +345,25 @@ is a `Y.Map` with:
 - `color?: string` — optional tab color, e.g. `"#FF0000"`; written back
   to the xlsx tab color attribute
 - `hidden?: boolean` — when `true` the sheet is filtered out of the tab
-  bar and exposed only through the View menu's "Hidden sheets" submenu
+  bar and exposed through the View menu's "Hidden sheets" submenu and
+  the tab bar's "⋯" **Show hidden sheets** menu (`SheetTabs.tsx`)
+- `frozenRows?`, `frozenCols?: number` — freeze panes (xlsx `<pane>`)
+- `hideGridLines?: boolean` — `true` when the sheet draws no gridlines
+  (xlsx `showGridLines="0"`)
+- `filterView?: Y.Map` — the filter range and per-column criteria
+  (`FILTER_VIEW_KEY` in `lib/filter.ts`, `server/filter_view.go`);
+  written back as the sheet's xlsx `autoFilter`
+- `merges?: Y.Map` — merged ranges, keyed `${anchorRow}:${anchorCol}`,
+  each a `{ rowSpan, colSpan }` map (`MERGES_KEY` in
+  `lib/y-doc-bootstrap.ts`)
+- `conditionalFormats?: Y.Array` — the sheet's conditional-format rules
+  (`CONDITIONAL_FORMATS_KEY` in `lib/conditional-format/y-binding.ts`)
+- `defaultRowHeight?`, `defaultColWidth?: number` — the sheet's own
+  default sizes from the xlsx `sheetFormatPr`, in CSS px; a row or
+  column with no stored size takes these, else the app default
+  (`lib/dimensions.ts`)
+- `pivotId?: string` — marks a pivot's output sheet; the value is the
+  pivot id (`PIVOT_SHEET_KEY` in `lib/pivot/keys.ts`)
 
 **`cells`** — keyed by `${sheetId}:${row}:${col}` (see
 `lib/y-cell-key.ts` and `parseCellKey` in `server/runtime.go`). Each value
@@ -333,14 +381,21 @@ is a `Y.Map` per cell:
 - `style?: Y.Map` — nested `font` / `fill` / `alignment` / `borders` group
   maps plus scalar `numFmt`. Absent groups and absent keys mean
   "untracked" — the serializer leaves the source xlsx attribute alone
+- `link?: string` — the cell's hyperlink: a URL, or `#` + a location
+  inside the workbook (`LINK_KEY`, `server/hyperlinks.go`)
 
 **`pivots`** — keyed by stable pivot id. Each value is a `Y.Map`
 encoding a `PivotDefinition` (see `lib/workbook-types.ts`): `sourceRange`,
 `targetSheetName`, `rows` / `cols` / `values` / `filters` field arrays,
-per-filter `filterSelections`, grand-total and subtotal toggles, and
-optional `styleName`. The materialized output range lives in the
-target sheet's regular `cells` entries — the pivot Y.Map is the
-definition, the cells are the cached evaluation. Server-side
+per-filter `filterSelections`, grand-total and subtotal toggles,
+optional `styleName`, and optional `cacheFields` (the imported xlsx
+pivot cache's field names; `CACHE_FIELDS_KEY`, absent on pivots made in
+the app or whose source range changed). The pivot Y.Map is the only
+stored state: the target sheet carries `pivotId`, and the grid renders it from the
+engine output (`hooks/use-pivot-for-sheet.ts`,
+`hooks/use-rendered-pivot.ts`, `components/pivot/PivotGrid.tsx`),
+recomputed on each client. Nothing is written into `cells`, and on
+save the target sheet is written empty (see `docs/pivot.md`). Server-side
 `server/pivot.go` round-trips definitions through omnidoc
 `pkg/xlsx`'s pivot-table parts; client-side keys live in `lib/pivot/keys.ts`
 (`PIVOTS_MAP`, `PIVOT_SHEET_KEY`).
@@ -357,13 +412,15 @@ definition, the cells are the cached evaluation. Server-side
   columns) from the file; only such a doc is authoritative for them on
   save
 
-Both sides share a canonical bootstrap: `bootstrapYDocFromWorkbook` in
-`tinycld/calc/lib/y-doc-bootstrap.ts` and `BootstrapYDocFromWorkbook` in
-`server/bootstrap.go` produce identical `sheets`, `cells` and `pivots`
-shapes from the same parsed `WorkbookModel`; only the server writes the
-`workbook` map. The client never parses xlsx — when a room opens, the
-server has already stamped the doc and the first `SyncReply` carries
-populated state.
+`BootstrapYDocFromWorkbook` in `server/bootstrap.go` is the only
+production bootstrap. The client never parses xlsx — when a room opens,
+the server has already stamped the doc and the first `SyncReply` carries
+populated state. `bootstrapYDocFromWorkbook` in
+`tinycld/calc/lib/y-doc-bootstrap.ts` is a TS copy that only the unit
+tests call, and it writes a subset of the Go keys: it does not write
+`defaultRowHeight` / `defaultColWidth`, `hideGridLines`, `filterView`,
+`rowHeights`, `colWidths`, `conditionalFormats`, `rowStyles`, the cell
+`link`, or the `workbook` map.
 
 The `style` `Y.Map` shape is intentionally additive: a new attribute
 lands as one field in TS `CellStyle`, one field in Go `CellStyle`, one
@@ -391,8 +448,11 @@ via `useRealtimeRoom({ roomKind: 'calc', roomID: driveItemID, … })`:
    does `Runtime.Seed` run the bootstrap hook: load `drive_items.file`,
    parse the xlsx with omnidoc `pkg/xlsx`, and seed the `Y.Doc` via
    `BootstrapYDocFromWorkbook` — all before the broker sends
-   `SyncReply`. Empty / missing files yield an empty doc that the next
-   save will materialize from scratch.
+   `SyncReply`. An item with no file or a zero-byte file yields an
+   empty doc, but `SaveRoom` cannot save it: the serializer needs base
+   xlsx bytes and fails each save ("called with empty original bytes").
+   A normal create never gets there, because `blankfile.Register`
+   attaches `blank.xlsx` to a file-less create.
 3. **Updates** — every accepted `MsgDocUpdate` is folded into the
    server's doc via `ycrdt.ApplyUpdate`, then fanned out to other peers.
    Nothing is written per edit.
@@ -410,18 +470,34 @@ via `useRealtimeRoom({ roomKind: 'calc', roomID: driveItemID, … })`:
    evicts the parked document, when read-only mode begins, at drain and
    at terminate; the next open from that row is the same document.
 
-`SaveRoom` reads the current xlsx bytes off `drive_items`, snapshots the
+The room opts in with `EditCheckpoints: true`: the broker records who
+edits and fires a core `editcheckpoint` after an idle period and when the
+last client leaves. Drive listens on it to make the automatic versions
+that **File → Automatically version while editing** turns on.
+
+`SaveRoom` takes as its base the previous save's output, which the room's
+handle still holds; it reads the xlsx bytes off `drive_items` only when
+the record names a blob this room did not write (the first save, or an
+external write). It then snapshots the
 server-side `Y.Doc` (`Snapshot()` walks the `sheets`, `cells` and
 `pivots` maps into Go structs and reads `sheetFactsSeeded` from the
 `workbook` map), and applies the snapshot on top of the original
 workbook via omnidoc `pkg/xlsx` — a preservation-first overlay
-editor that patches only what the doc tracks (renaming or appending
-sheets, growing dimensions, applying row/column sizes and styles,
-writing each cell's formula or value, then writing classic xlsx cell
-notes for the threaded comments) and leaves every untracked part of
+editor that patches only what the doc tracks (renaming, appending and
+reordering sheets; growing dimensions; row/column sizes, hidden rows
+and columns, and row styles; merges, freeze panes, tab color,
+gridlines and the autoFilter; sheet visibility; each cell's formula or
+value and style; hyperlinks; classic xlsx cell notes for the threaded
+comments; conditional formats, replaced per sheet; and pivot tables,
+rebuilt last) and leaves every untracked part of
 the source file byte-intact. The resulting bytes replace
 `drive_items.file`; PocketBase renames the on-disk blob to a fresh
-hash so the prior version isn't overwritten in place.
+hash so the prior version isn't overwritten in place. The same save
+sets `thumb_region_hash` and `index_hash` on the row (hashes of the
+top-left preview grid and of all cell text) and stashes a preview
+payload (plaintext + grid page model) with `previewqueue.Stash`; drive's
+save hook uses them to skip thumbnail and search-index regeneration when
+neither changed.
 
 ### Why the document identity matters
 
@@ -477,8 +553,13 @@ Comments are not in the `Y.Doc`. They live in a regular PocketBase
 collection, `calc_comments` (see `pb-migrations/`), one row per thread
 root or reply. The grid subscribes via `useCellComments`, which wraps
 `useLiveQuery`; mutations go through `useCommentMutations`, which
-writes the `calc_comments` collection directly (`.insert`/`.update`).
-On save,
+writes the `calc_comments` collection directly (`.insert` / `.update` /
+`.delete`).
+An @mention in a comment also writes a row to the shared
+`comment_mentions` collection; `use-mention-suggestions.ts` supplies the
+picker's candidates through core's `useMentionCandidates`. When a user is
+offboarded, `server/register.go` lets core reassign their
+`calc_comments.author` (`offboard.RegisterReassignable`). On save,
 `SaveRoom` snapshots the threads and writes them into the xlsx as
 classic cell notes (one-way: app → xlsx; external editor notes are
 overwritten).
@@ -487,7 +568,9 @@ overwritten).
 
 ```
 server/
-    register.go               Register(app) — wires realtime + API
+    register.go               Register(app) — OAuth scopes, offboard
+                              reassignment of calc_comments.author,
+                              automation, blankfile.Register, realtime + API
     oauth_scopes.go           oauth.RegisterPackage input: calc:read / calc:write
                               scopes governing the calc_comments collection
     automation.go             calc:comment-added participant owner resolver;
@@ -498,7 +581,8 @@ server/
     append_row_write.go       AppendRow — per-workbook lock; live-room doc
                               update or stored-file write via SaveRoom
     realtime_authorize.go     RoomKind "calc"; drive_shares-based access;
-                              SaveCoordinator + checkpoint wiring; cascade drop
+                              SaveCoordinator + checkpoint wiring;
+                              EditCheckpoints opt-in; cascade drop
     runtime.go                per-room ycrdt.Doc registry; Snapshot()
     bootstrap.go              ReadWorkbookFromXLSX, BootstrapYDocFromWorkbook
     bootstrap_hook.go         production bootstrap closure (load drive_items file)
@@ -506,9 +590,17 @@ server/
     persist.go                SaveRoom — Y.Doc snapshot overlaid onto the
                               source xlsx via omnidoc pkg/xlsx (a
                               preservation-first editor: untracked parts
-                              of the file pass through byte-intact)
+                              of the file pass through byte-intact);
+                              preview hashes + previewqueue payload
     comments.go               CommentRow loader; classic xlsx cell-note writer
     snapshot.go               Go-side YDocSnapshot / SheetMeta / CellEntry shapes
+    filter_view.go            filter view ⇄ xlsx autoFilter (read, Y.Map
+                              encode / decode, write-back)
+    hyperlinks.go             cell links ⇄ xlsx hyperlinks (URL, or
+                              "#" + in-workbook location)
+    numfmt_date.go            isDateNumFmt — which number formats draw a
+                              date or time, so save shifts those values back
+    blank.xlsx                embedded blank workbook (blankfile.Register)
     pivot.go                  PivotDefinitionDTO + pkg/xlsx pivot-table
                               reader/writer
     conditional_format.go     conditional formatting round-trip with
@@ -546,11 +638,15 @@ the source of truth.
 ```
 manifest.ts            package manifest (slug, nav, provider, server, cli, deps) — repo root
 tinycld/calc/
-    provider.tsx       registers CalcPreview for xlsx mime + drive actions
+    provider.tsx       registers CalcPreview for xlsx mime + drive actions, and
+                       the share editor (registerShareEditor) for share-link visitors
     collections.ts     calc_comments pbtsdb registration
     types.ts           CalcSchema (for MergedSchema) + CalcComments row shape
-    automation.ts      calc:comment-added trigger catalog
-    seed.ts            sample data
+    automation.ts      automation catalog: calc:comment-added trigger,
+                       calc:append-row action
+    seed.ts            sample data (loads assets/team-scorecard.xlsx)
+    assets/            blank.xlsx, team-scorecard.xlsx (seed + parity fixtures)
+    tests/manual/      ipad-smoke.md (manual iPad release gate)
     screens/
         _layout.tsx
         index.tsx      No-File panel ("new sheet", upload, browse Drive Recent / All), template picker, CSV import
@@ -564,34 +660,50 @@ tinycld/calc/
                            CommentPopover, CommentIndicator, CommentsContext,
                            CutMarchingAntsOverlay, FormatPainterOverlay,
                            FindMatchOverlay, SelectionEdgeHandles, SortDialog,
-                           FilterColumnDialog, GridCanvasTheme, overlays
+                           FilterButton, FilterColumnDialog, GridCanvasTheme,
+                           overlays; helpers: constants, filter-column-schema,
+                           resize-actions, selection-edge-handles-math,
+                           style-helpers, subscribe-awareness
         menubar/           MenuBar.tsx, FileMenu, EditMenu, ViewMenu, FormatMenu,
                            DataMenu, HelpMenu, SaveVersionDialog
-        toolbar/           ToolbarButton + the picker menus (number format, font
-                           size, text/fill color, borders, horizontal align);
-                           each exports both a menu and a `*Rows` overflow view
+        toolbar/           ToolbarButton, FontSizeStepper + the picker menus
+                           (number format, font family, text/fill color,
+                           borders, horizontal / vertical align); each exports
+                           both a control and a `*Rows` overflow view;
+                           ColorPickerMenu is the shared color picker of the
+                           text/fill color and borders menus
+        link/              LinkDialog (add / edit / remove a cell link),
+                           LinkChipOverlay (chip under a linked cell),
+                           link-url-schema
         comments/          CalcCommentDrawer (View → Show comments)
         conditional-format/  ConditionalFormatPanel, RuleEditor, RuleListRow,
-                           ConditionTypePicker, StylePicker
-        named-ranges/      NamedRangesDialog, NamedRangesList, NamedRangeForm
+                           ConditionTypePicker, StylePicker, rule-schema
+        named-ranges/      NamedRangesDialog, NamedRangesList, NamedRangeForm,
+                           named-range-schema
         pivot/             NewPivotDialog, PivotInsertButton (usePivotInsert),
-                           PivotSidePanel, PivotGrid, PivotBanner, field rows
+                           PivotSidePanel, PivotGrid, PivotBanner,
+                           PivotEmptyState, FieldList, FieldSlot, field rows;
+                           helpers: field-row-helpers, new-pivot-dialog-helpers,
+                           pivot-banner-lines, pivot-grid-view-state,
+                           pivot-side-panel-helpers
         print/             PrintScopeFields, PrintPageFields, PrintLayoutFields
         sheet-tabs/        SheetTabContextMenu, RenameSheetInput
         dialogs/           display-keys
-        icons/             PivotTableIcon
+        icons/             Border* icons, PivotTableIcon
     hooks/
         use-realtime.ts            calc-flavored useRealtimeRoom
         use-workbook-context.tsx   provider with doc + awareness
         use-y-cell.ts              read/write a single cell with origin tagging
         use-y-sheets.ts            sheets + sparse dim/style overrides
-        use-sheet-actions.ts       add / rename / delete / reorder / hide sheets
+        use-sheet-actions.ts       add / rename / duplicate / delete / reorder / hide sheets
         use-sheet-tabs-store.ts    tab-bar UI state
         grid-store.ts, use-grid-store.tsx   zustand store for grid UI state
         grid/                      one hook per Grid concern: toolbar actions +
                                    toggles, format controls, formula bar,
-                                   freeze, filter, print dialog, viewport,
-                                   column/row resize, suggestions, ref-drag
+                                   freeze, filter, gridlines toggle, print
+                                   dialog, CSV download, viewport, column/row
+                                   resize, suggestions, ref-drag, grid store
+                                   instance (use-grid-store-instance.ts)
         find/                      find store + actions (FindReplaceDialog)
         use-formula-bridge.ts      mounts FormulaBridge to the doc
         use-formula-function-names.ts
@@ -612,6 +724,8 @@ tinycld/calc/
         use-pivots.ts, use-pivot-for-sheet.ts, use-rendered-pivot.ts
         use-print-dialog.tsx
         use-workbook-file-actions.ts  rename / trash / copy / export-as-template / details
+        use-workbook-default-font.ts  the workbook map's default font
+        use-filled-cells.ts        filled-cell set for text overflow
     lib/
         workbook-types.ts          CellKind, CellStyle, formatCell, PivotDefinition
         y-doc-bootstrap.ts         SHEETS_MAP / CELLS_MAP / PIVOTS_MAP / NAMED_RANGES_MAP / bootstrap
@@ -621,11 +735,19 @@ tinycld/calc/
         structural-mutations.ts    insert/delete row/col (in a Y.Doc transaction)
         sort.ts, filter.ts, merge.ts, selection-range.ts
         pluralize.ts
+        cell-edit-text.ts          text the cell editor / formula bar starts with
+        caret-at-x.ts, caret-from-press.ts   caret under the click on edit
+        text-overflow.ts           how far text runs into empty neighbors
+        font-family.ts             font list + CSS fallbacks per family
+        link-target.ts             in-workbook link → name-box address
+        scroll-into-view.ts        scroll offsets to bring a cell into view
+        workbook-default-font.ts   WORKBOOK_MAP + default-font reader
         formula/
             bridge.ts              HyperFormula ↔ Y.Doc mirror
             rewrite-on-structural-mutation.ts
             normalize.ts, origins.ts, autocomplete.ts, cell-ref-insertion.ts,
-            function-names.ts, function-catalog.ts, hyperformula-license.ts
+            function-names.ts, function-catalog.ts, hyperformula-config.ts,
+            hyperformula-license.ts
         clipboard/                 web + native adapters, TSV/HTML codecs,
                                    formula rewriting on paste
         fill/                      detect-series.ts + apply-fill.ts (fill handle)
@@ -699,8 +821,9 @@ Docs: [Command line tool](https://tinycld.org/docs/command-line-tool) ·
 
 ```sh
 # Assemble a workspace with this package + its dependency (drive).
+# Bootstrap does not resolve manifest dependencies: name drive yourself.
 mkdir ~/code/tinycld && cd ~/code/tinycld
-npx @tinycld/bootstrap@latest --assemble-only --with calc
+npx @tinycld/bootstrap@latest --assemble-only --with calc --with drive
 
 # Install at the workspace root (the generator runs as postinstall).
 pnpm install
@@ -716,7 +839,7 @@ Run quality checks from inside this package via the workspace-installed
 
 ```sh
 cd ~/code/tinycld/calc
-pnpm exec tinycld-pkg check     # biome lint + typecheck + vitest (scoped to this package)
+pnpm exec tinycld-pkg check     # biome lint + typecheck + vitest + `playwright test --list` (scoped to this package)
 pnpm exec tinycld-pkg test      # vitest only
 pnpm exec tinycld-pkg test:e2e  # Playwright for this package
 pnpm exec tinycld-pkg typecheck # tsc only
@@ -727,7 +850,7 @@ For an ecosystem-wide sweep, run from the workspace's `tinycld/` directory:
 ```sh
 cd ~/code/tinycld/tinycld
 pnpm run lint        # biome over the whole workspace
-pnpm run pkg:check   # typecheck + unit across every present member
+pnpm run pkg:check   # `tinycld-pkg check --all`: the check above for every present member
 pnpm run pkg:test:e2e  # Playwright across every present member
 ```
 
@@ -740,7 +863,8 @@ and the workspace root holds a `root: true` copy of it (written by
 ## CI
 
 `.github/workflows/ci.yml` runs three jobs on every push to `main` and
-every PR: `tinycld-pkg check` (biome lint, typecheck, and unit tests),
+every PR: `tinycld-pkg check` (biome lint, typecheck, unit tests, and
+the Playwright spec list),
 a security audit of dependencies, and `tinycld-pkg test:e2e`
 (end-to-end Playwright specs). There is no
 Go test step. It checks out this package into a workspace member slot
@@ -752,7 +876,8 @@ this package — exactly what a developer does locally.
 ## Package anatomy
 
 - `manifest.ts` — single source of truth for capabilities (routes, nav,
-  collections, migrations, provider, server module, package dependencies)
+  collections, migrations, provider, help, automation, seed, server
+  module, cli, repository, package dependencies, peer versions)
 - `package.json` — name, exports map, peer deps (`@tinycld/drive`,
   `expo-print`, `expo-sharing`, `hyperformula`, `numfmt`)
 - `pb-migrations/` — PocketBase migrations (symlinked into the app shell's
@@ -761,6 +886,10 @@ this package — exactly what a developer does locally.
   `server/automation.go` (the participant owner resolver, plus the
   append-row action and its workbook authorizer)
 - `cli/` — Go source for this package's `tinycld calc` command group
+- `help/` — in-app help topics (the manifest's `help` directory)
+- `scripts/build-function-help.ts` — regenerates `help/functions.md`
+  from `FUNCTION_CATALOG` (`lib/formula/function-catalog.ts`)
+- `docs/` — developer notes (`pivot.md`, `TODO.md`)
 - `tests/` — vitest unit tests (sibling tests run from the app shell) and
   Playwright e2e specs (`*.spec.ts`)
 - `tinycld/calc/` — TypeScript source (screens, components, hooks, lib),

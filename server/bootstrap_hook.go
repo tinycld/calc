@@ -20,8 +20,10 @@ import (
 //
 // A drive_item with no attached file (newly-created, mid-upload) reads
 // as zero bytes; the closure returns nil and the room continues with
-// an empty Y.Doc. Subsequent edits flow normally; SaveRoom will write
-// the xlsx out from scratch on the first save.
+// an empty Y.Doc. Edits still sync between peers, but SaveRoom fails
+// on every save: serializeSnapshotToXLSX needs base xlsx bytes and
+// rejects empty ones. blankfile.Register normally attaches blank.xlsx
+// at create, so a file-less item is rare.
 func makeXLSXBootstrap(app core.App) func(ctx context.Context, roomID string, doc *ycrdt.Doc) error {
 	return func(ctx context.Context, roomID string, doc *ycrdt.Doc) error {
 		item, err := app.FindRecordById(driveItemsCollection, roomID)

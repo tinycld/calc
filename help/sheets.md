@@ -7,29 +7,33 @@ order: 60
 
 ## Adding a sheet
 
-Click the **+** button at the left end of the sheet tab strip at the bottom of the workbook. A new blank sheet is appended.
+Click the **+** button at the right end of the sheet tab strip at the bottom of the workbook. A new blank sheet is appended.
 
 ## Renaming a sheet
 
 Double-click the sheet tab, or right-click it and choose **Rename**. Type the new name and press **Enter**. Sheet names must be unique within the workbook.
 
+## Duplicating a sheet
+
+Right-click a sheet tab and choose **Duplicate**. A copy of the sheet is added to the workbook.
+
 ## Reordering sheets
 
-Drag a sheet tab left or right to change its position.
+Right-click a sheet tab and choose **Move left** or **Move right**.
 
 ## Setting a tab color
 
-Right-click a sheet tab and choose **Tab color**. Pick from the palette or type a hex value. The color appears as a thin band under the tab name and is saved into the `.xlsx` file.
+Right-click a sheet tab and choose **Change color**, then pick a color from the palette (or **No color**). The color appears as a thin band under the tab name and is saved into the `.xlsx` file.
 
 ## Hiding a sheet
 
-Right-click a sheet tab and choose **Hide sheet**. The tab is removed from the strip but the sheet still exists — its data, formulas, and references from other sheets continue to work.
+Right-click a sheet tab and choose **Hide**. The tab is removed from the strip but the sheet still exists — its data, formulas, and references from other sheets continue to work.
 
-To show it again, open **View → Hidden sheets** and pick the sheet from the submenu. It reappears at its original position.
+To show it again, open **View → Hidden sheets**, or click the **⋯** button next to **+** on the tab strip, and pick the sheet. It reappears at its original position.
 
 ## Deleting a sheet
 
-Right-click a sheet tab and choose **Delete sheet**. This permanently removes the sheet and its cells. Formulas elsewhere that reference it become `#REF!` errors. Undo (⌘Z) restores it.
+Right-click a sheet tab and choose **Delete**. This permanently removes the sheet and its cells. Formulas elsewhere that reference it become `#REF!` errors. Undo (⌘Z) restores it.
 
 ## Freezing rows and columns
 

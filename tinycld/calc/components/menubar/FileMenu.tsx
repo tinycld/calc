@@ -89,8 +89,9 @@ export function FileMenu(props: MenuBarProps) {
         setTrashOpen(false)
     }
 
-    // Exports the stored .xlsx blob to PDF on the server (omnidoc),
-    // reflecting the last persisted state like the XLSX/CSV downloads.
+    // Exports the stored .xlsx blob to PDF on the server (omnidoc). The
+    // export endpoint flushes the live room first; the CSV downloads
+    // instead serialize the local Y.Doc.
     const downloadPdf = () => {
         exportItem(props.workbookId, props.workbookName, 'pdf')
     }

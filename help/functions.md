@@ -5,7 +5,7 @@ tags: [formula, functions, reference]
 order: 35
 ---
 
-Calc ships with 398 built-in functions, grouped below by category. Use your browser's find (**⌘F**) to jump to a specific name, or open the help search palette with **⌘/** and type the function name.
+Calc ships with 423 built-in functions, grouped below by category. Use your browser's find (**⌘F**) to jump to a specific name, or open the help search palette with **⌘/** and type the function name.
 
 See [Formulas and functions](help://calc:formulas) for how to write a formula, reference cells, and read errors.
 
@@ -131,6 +131,7 @@ Functions and descriptions come from the underlying [HyperFormula](https://hyper
 | `SUBSTITUTE` | Returns text where old text has been replaced by new text. | `SUBSTITUTE(Text, OldText, NewText, [Occurrence])` |
 | `T` | Returns the text if the value is text; otherwise returns an empty string. | `T(Value)` |
 | `TEXT` | Converts a number into text according to a given format. | `TEXT(Number, Format)` |
+| `TEXTJOIN` | Joins text from strings and ranges with a delimiter; IgnoreEmpty skips empty values. | `TEXTJOIN(Delimiter, IgnoreEmpty, Text1, Text2, ...TextN)` |
 | `TRIM` | Strips extra spaces from text. | `TRIM("Text")` |
 | `UNICHAR` | Returns the character created from a given code point. | `UNICHAR(Number)` |
 | `UNICODE` | Returns the Unicode code point of the first character of a string. | `UNICODE(Text)` |
@@ -263,10 +264,16 @@ Functions and descriptions come from the underlying [HyperFormula](https://hyper
 | `NORM.S.INV` | Returns the inverse of the standard normal distribution. | `NORM.S.INV(Probability)` |
 | `NORMSINV` | Returns the inverse of the standard normal distribution. | `NORMSINV(Probability)` |
 | `PEARSON` | Returns the Pearson correlation coefficient between two datasets. | `PEARSON(Data1, Data2)` |
+| `PERCENTILE` | Returns the k-th percentile of a dataset. Same as PERCENTILE.INC. | `PERCENTILE(Data, K)` |
+| `PERCENTILE.INC` | Returns the k-th percentile of a dataset, where K is from 0 to 1 inclusive. | `PERCENTILE.INC(Data, K)` |
+| `PERCENTILE.EXC` | Returns the k-th percentile of a dataset, where K is from 0 to 1 exclusive. | `PERCENTILE.EXC(Data, K)` |
 | `PHI` | Returns the probability density of the standard normal distribution. | `PHI(X)` |
 | `POISSON` | Returns the Poisson distribution density. | `POISSON(X, Mean, Cumulative)` |
 | `POISSON.DIST` | Returns the Poisson distribution density. | `POISSON.DIST(X, Mean, Cumulative)` |
 | `POISSONDIST` | Returns the Poisson distribution density. | `POISSONDIST(X, Mean, Cumulative)` |
+| `QUARTILE` | Returns a quartile of a dataset. Same as QUARTILE.INC. | `QUARTILE(Data, Quart)` |
+| `QUARTILE.INC` | Returns a quartile of a dataset, where Quart is from 0 (minimum) to 4 (maximum). | `QUARTILE.INC(Data, Quart)` |
+| `QUARTILE.EXC` | Returns a quartile of a dataset, where Quart is from 1 to 3 (percentiles exclusive of 0 and 1). | `QUARTILE.EXC(Data, Quart)` |
 | `RSQ` | Returns the squared Pearson correlation coefficient. | `RSQ(Data1, Data2)` |
 | `SKEW` | Returns the skewness of a sample. | `SKEW(Number1, Number2, ...NumberN)` |
 | `SKEW.P` | Returns the skewness of a population. | `SKEW.P(Number1, Number2, ...NumberN)` |
@@ -339,6 +346,7 @@ Functions and descriptions come from the underlying [HyperFormula](https://hyper
 | `TBILLPRICE` | Returns the price per $100 face value for a Treasury bill. | `TBILLPRICE(Settlement, Maturity, Discount)` |
 | `TBILLYIELD` | Returns the yield for a Treasury bill. | `TBILLYIELD(Settlement, Maturity, Price)` |
 | `XNPV` | Returns the net present value for a schedule of irregular cash flows. | `XNPV(Rate, Payments, Dates)` |
+| `XIRR` | Returns the internal rate of return for a schedule of irregular cash flows. | `XIRR(Values, Dates[, Guess])` |
 
 ## Lookup and reference
 
@@ -468,3 +476,25 @@ Functions and descriptions come from the underlying [HyperFormula](https://hyper
 | `ARRAYFORMULA` | Enables array-arithmetic mode for a formula. | `ARRAYFORMULA(Formula)` |
 | `FILTER` | Filters an array based on one or more boolean conditions. | `FILTER(SourceArray, BoolArray1, BoolArray2, ...BoolArrayN)` |
 | `ARRAY_CONSTRAIN` | Truncates an array to the given dimensions. | `ARRAY_CONSTRAIN(Array, Height, Width)` |
+| `SEQUENCE` | Returns an array of sequential numbers. | `SEQUENCE(Rows[, Cols[, Start[, Step]]])` |
+| `SORT` | Sorts a range by one row or column; SortOrder is 1 (ascending) or -1 (descending). | `SORT(Range[, SortIndex[, SortOrder[, ByCol]]])` |
+| `UNIQUE` | Returns the unique rows (or columns) of a range. | `UNIQUE(Range[, ByCol[, ExactlyOnce]])` |
+| `VSTACK` | Stacks ranges vertically into one array. | `VSTACK(Range1, Range2, ...RangeN)` |
+| `HSTACK` | Stacks ranges horizontally into one array. | `HSTACK(Range1, Range2, ...RangeN)` |
+
+## Database
+
+| Function | Description | Syntax |
+| --- | --- | --- |
+| `DAVERAGE` | Returns the average of a field over the database rows that match the criteria. | `DAVERAGE(Database, Field, Criteria)` |
+| `DCOUNT` | Counts the numeric values of a field in the matching database rows. | `DCOUNT(Database, Field, Criteria)` |
+| `DCOUNTA` | Counts the non-empty values of a field in the matching database rows. | `DCOUNTA(Database, Field, Criteria)` |
+| `DGET` | Returns the one value of a field that matches the criteria. | `DGET(Database, Field, Criteria)` |
+| `DMAX` | Returns the maximum of a field in the matching database rows. | `DMAX(Database, Field, Criteria)` |
+| `DMIN` | Returns the minimum of a field in the matching database rows. | `DMIN(Database, Field, Criteria)` |
+| `DPRODUCT` | Returns the product of a field in the matching database rows. | `DPRODUCT(Database, Field, Criteria)` |
+| `DSTDEV` | Returns the sample standard deviation of a field in the matching database rows. | `DSTDEV(Database, Field, Criteria)` |
+| `DSTDEVP` | Returns the population standard deviation of a field in the matching database rows. | `DSTDEVP(Database, Field, Criteria)` |
+| `DSUM` | Returns the sum of a field in the matching database rows. | `DSUM(Database, Field, Criteria)` |
+| `DVAR` | Returns the sample variance of a field in the matching database rows. | `DVAR(Database, Field, Criteria)` |
+| `DVARP` | Returns the population variance of a field in the matching database rows. | `DVARP(Database, Field, Criteria)` |

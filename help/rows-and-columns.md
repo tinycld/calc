@@ -42,6 +42,7 @@ When you drag the small square at the bottom-right of a selection, Calc detects 
 - **Dates** — `2026-01-01, 2026-02-01` extends by month.
 - **Weekdays / months** — `Mon, Tue` extends to `Wed, Thu, …`.
 - **Mixed text + number** — `Item 1, Item 2` extends to `Item 3, Item 4`.
+- **Formulas** — the formula is repeated, and its cell references shift for each new cell, as when you paste.
 
 If no pattern is found, values repeat. See [editing](help://calc:editing) for the fill handle in context.
 

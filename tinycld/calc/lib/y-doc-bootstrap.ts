@@ -88,12 +88,12 @@ export interface YSheetMeta {
     // Persistent filter view metadata when the user has set up a
     // filter on this sheet. The Y.Map under the `filterView` key holds
     // { range, criteria, savedHeights } — read/written via the helpers
-    // in lib/filter.ts. Bootstrap doesn't touch this field; it
-    // round-trips because we never strip unknown keys.
+    // in lib/filter.ts. The server bootstrap seeds it from the xlsx
+    // autoFilter (server/filter_view.go), and save writes it back.
     filterView?: unknown
     // Optional tab color. User-chosen literal hex string (e.g. "#FF0000").
     // Absent = render with the default tab color. Round-trips through
-    // excelize's TabColorRGB on the server side.
+    // the xlsx sheet's TabColorRGB (omnidoc pkg/xlsx) on the server side.
     color?: string
     // Optional hidden flag. Absent = visible. Hidden sheets are filtered
     // out of the public sheet list (see useYSheets) but still appear in
@@ -102,7 +102,7 @@ export interface YSheetMeta {
     // Number of rows frozen at the top of the sheet. Absent / 0 = no
     // frozen rows. Read by Body.tsx to split the viewport into
     // quadrants. Mirrors the xlsx <pane> ySplit value. Setters live in
-    // freeze-panes.ts.
+    // hooks/use-y-sheets.ts.
     frozenRows?: number
     // Number of columns frozen at the left of the sheet. Mirrors
     // xlsx <pane> xSplit. Independent of frozenRows.
@@ -144,10 +144,12 @@ export interface YCellValue {
 export const LINK_KEY = 'link'
 
 // bootstrapYDocFromWorkbook seeds an empty Y.Doc from a parsed
-// WorkbookModel. Call this exactly once when a tab is the first joiner
-// of an empty room (i.e. the broker's SYNC_REPLY came back empty).
-// Subsequent joiners receive doc state from existing peers and must NOT
-// re-bootstrap.
+// WorkbookModel. No production code calls it: the server bootstraps
+// every room (server/bootstrap.go BootstrapYDocFromWorkbook) before the
+// first SyncReply. Only unit tests use it, and it writes a subset of
+// the Go bootstrap's keys (no default sizes, gridlines, filter view,
+// row/col sizes, conditional formats, row styles, cell links, or the
+// workbook map).
 //
 // Sheet IDs: the parser produces an array of unnamed sheets; we assign
 // stable ids of the form `sheet${i}` so the Y.Map and Grid keying are

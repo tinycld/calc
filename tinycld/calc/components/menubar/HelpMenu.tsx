@@ -6,8 +6,8 @@ import { Platform } from 'react-native'
 
 // Glanceable: one search entry, direct links to the two
 // highest-traffic reference topics (keyboard shortcuts and the
-// function list), and a breadcrumb to the package's topic index.
-// Per-topic entries live in the search palette.
+// function list), a breadcrumb to the package's topic index, and a
+// "Report an issue" item. Per-topic entries live in the search palette.
 export function HelpMenu() {
     const reportIssue = useReportIssue('calc')
     const searchShortcut = Platform.OS === 'web' ? '⌘/' : undefined
