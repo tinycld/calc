@@ -28,7 +28,7 @@ const manifest = {
     },
     repository: { url: 'https://github.com/tinycld/calc' },
     dependencies: ['drive'],
-    peerVersions: { '@tinycld/core': '>=0.12.0 <0.13.0' },
+    peerVersions: { '@tinycld/core': '>=0.13.0 <0.14.0' },
 }
 
 export default manifest
