@@ -1,3 +1,4 @@
+import { choiceA11y } from '@tinycld/core/lib/a11y-state'
 import { type Control, Controller } from '@tinycld/core/ui/form'
 import { Pressable, Text, View } from 'react-native'
 import type { PrintConfig } from '../../lib/print/types'
@@ -95,8 +96,7 @@ function RadioRow({ label, checked, disabled, onPress }: RowProps) {
         <Pressable
             onPress={onPress}
             disabled={disabled}
-            accessibilityRole="radio"
-            accessibilityState={{ checked, disabled: !!disabled }}
+            {...choiceA11y('radio', checked, !!disabled)}
             className={`flex-row items-center ${disabled ? 'opacity-50' : ''}`}
         >
             <View
@@ -113,8 +113,7 @@ function CheckboxRow({ label, checked, onPress }: RowProps) {
     return (
         <Pressable
             onPress={onPress}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked }}
+            {...choiceA11y('checkbox', checked)}
             className="flex-row items-center"
         >
             <View

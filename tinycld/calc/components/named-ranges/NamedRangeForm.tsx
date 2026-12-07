@@ -1,3 +1,4 @@
+import { choiceA11y } from '@tinycld/core/lib/a11y-state'
 import { Button, ButtonText } from '@tinycld/core/ui/button'
 import { Controller, useForm, zodResolver } from '@tinycld/core/ui/form'
 import { PlainInput } from '@tinycld/core/ui/PlainInput'
@@ -240,8 +241,7 @@ interface ScopeChipProps {
 function ScopeChip({ label, isActive, onPress }: ScopeChipProps) {
     return (
         <Pressable
-            accessibilityRole="radio"
-            accessibilityState={{ selected: isActive }}
+            {...choiceA11y('radio', isActive)}
             accessibilityLabel={`Scope ${label}`}
             onPress={onPress}
             className={

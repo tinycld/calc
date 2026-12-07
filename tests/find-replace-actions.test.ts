@@ -9,20 +9,16 @@ import {
 } from '../tinycld/calc/hooks/find/use-find-actions'
 import { createFindStore } from '../tinycld/calc/hooks/find/use-find-store'
 import { setYCell } from '../tinycld/calc/hooks/use-y-cell'
-import type { WorkbookModel } from '../tinycld/calc/lib/workbook-types'
 import { yCellKey } from '../tinycld/calc/lib/y-cell-key'
-import {
-    bootstrapYDocFromWorkbook,
-    CELLS_MAP,
-    readYCell,
-} from '../tinycld/calc/lib/y-doc-bootstrap'
+import { CELLS_MAP, readYCell } from '../tinycld/calc/lib/y-doc-bootstrap'
+import { type ServerWorkbookModel, seedServerDoc } from './_server-doc'
 
 function makeDoc(): Y.Doc {
     const doc = new Y.Doc()
-    const model: WorkbookModel = {
+    const model: ServerWorkbookModel = {
         sheets: [{ name: 'Sheet1', rowCount: 5, colCount: 5, cells: {} }],
     }
-    bootstrapYDocFromWorkbook(doc, model)
+    seedServerDoc(doc, model)
     return doc
 }
 

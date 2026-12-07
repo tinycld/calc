@@ -11,8 +11,7 @@ import (
 // know (or care) how the doc is implemented. The serializer in
 // persist.go consumes this struct and produces an updated .xlsx.
 //
-// The shape mirrors bootstrapYDocFromWorkbook (in
-// tinycld/calc/lib/y-doc-bootstrap.ts) inversely.
+// The shape mirrors BootstrapYDocFromWorkbook (bootstrap.go) inversely.
 type YDocSnapshot struct {
 	Sheets []SheetMeta
 	Cells  []CellEntry
@@ -34,6 +33,18 @@ type YDocSnapshot struct {
 	// serializer keeps the file's own: it writes a filter view only when
 	// the doc has one, and keeps every file link no doc cell overrides.
 	SheetFactsSeeded bool
+
+	// NamedRanges are the doc's top-level "namedRanges" entries, sorted
+	// by lower-cased name, then scope. The serializer writes them as the
+	// xlsx defined names.
+	NamedRanges []NamedRangeDTO
+
+	// DefinedNamesSeeded reports the workbook map's definedNamesSeeded
+	// marker: the doc's bootstrap seeded NamedRanges from the file's
+	// defined names, so the doc owns them (a name deleted in the app is
+	// removed from the file). When false the serializer keeps the file's
+	// names and adds the doc's.
+	DefinedNamesSeeded bool
 }
 
 // SheetMeta describes a single worksheet in the doc, ordered (by the

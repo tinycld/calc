@@ -17,9 +17,11 @@ export interface NamedRange {
     comment?: string
 }
 
-// NamedRangeKey is the case-insensitive normalized form used as the
-// Y.Map key. Always lowercase; consumers should use `normalizeName` to
-// derive the key from a display name.
+// NamedRangeKey is the Y.Map key of a named range: the normalized name
+// for a workbook name, `${sheetId}!${normalized name}` for a sheet name
+// (see namedRangeKey). A doc written before scoped keys holds a sheet
+// name under its bare normalized name, so take the scope from the
+// entry, never from the key.
 export type NamedRangeKey = string
 
 // ValidationResult is returned by validateName / the form layer so the

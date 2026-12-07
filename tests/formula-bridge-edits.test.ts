@@ -4,11 +4,11 @@ import * as Y from 'yjs'
 import { setYCellTyped } from '../tinycld/calc/hooks/use-y-cell'
 import { FormulaBridge } from '../tinycld/calc/lib/formula/bridge'
 import { HYPERFORMULA_CONFIG } from '../tinycld/calc/lib/formula/hyperformula-config'
-import type { WorkbookModel } from '../tinycld/calc/lib/workbook-types'
 import { yCellKey } from '../tinycld/calc/lib/y-cell-key'
-import { bootstrapYDocFromWorkbook, CELLS_MAP } from '../tinycld/calc/lib/y-doc-bootstrap'
+import { CELLS_MAP } from '../tinycld/calc/lib/y-doc-bootstrap'
+import { type ServerWorkbookModel, seedServerDoc } from './_server-doc'
 
-function emptySheet(): WorkbookModel {
+function emptySheet(): ServerWorkbookModel {
     return {
         sheets: [{ name: 'Sheet1', rowCount: 5, colCount: 5, cells: {} }],
     }
@@ -31,7 +31,7 @@ function startBridge(doc: Y.Doc): FormulaBridge {
 describe('FormulaBridge live edits', () => {
     it('computes a SUM formula when its arguments are entered', () => {
         const doc = new Y.Doc()
-        bootstrapYDocFromWorkbook(doc, emptySheet())
+        seedServerDoc(doc, emptySheet())
         const bridge = startBridge(doc)
         try {
             setYCellTyped(doc, 'sheet1', 1, 1, { kind: 'number', raw: 1, display: '1' })
@@ -50,7 +50,7 @@ describe('FormulaBridge live edits', () => {
 
     it('recomputes downstream cells when an input changes', () => {
         const doc = new Y.Doc()
-        bootstrapYDocFromWorkbook(doc, emptySheet())
+        seedServerDoc(doc, emptySheet())
         const bridge = startBridge(doc)
         try {
             setYCellTyped(doc, 'sheet1', 1, 1, { kind: 'number', raw: 5, display: '5' })
@@ -72,7 +72,7 @@ describe('FormulaBridge live edits', () => {
 
     it('handles chained dependencies', () => {
         const doc = new Y.Doc()
-        bootstrapYDocFromWorkbook(doc, emptySheet())
+        seedServerDoc(doc, emptySheet())
         const bridge = startBridge(doc)
         try {
             setYCellTyped(doc, 'sheet1', 1, 1, { kind: 'number', raw: 2, display: '2' })
@@ -101,7 +101,7 @@ describe('FormulaBridge live edits', () => {
 
     it('surfaces a cycle as an error string in raw', () => {
         const doc = new Y.Doc()
-        bootstrapYDocFromWorkbook(doc, emptySheet())
+        seedServerDoc(doc, emptySheet())
         const bridge = startBridge(doc)
         try {
             setYCellTyped(doc, 'sheet1', 1, 1, {

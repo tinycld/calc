@@ -1,4 +1,4 @@
-// Right-anchored Drawer hosting the conditional-formatting authoring
+// Right-anchored Drawer that holds the conditional-formatting authoring
 // UI. Visibility and editing target come from the
 // useConditionalFormatPanelStore. The drawer itself owns no state
 // beyond the in-edit form draft. Mutations route through

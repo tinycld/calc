@@ -2,18 +2,17 @@ import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import { computeMatches } from '../tinycld/calc/hooks/find/use-find-actions'
 import { setYCell, setYCellTyped } from '../tinycld/calc/hooks/use-y-cell'
-import type { WorkbookModel } from '../tinycld/calc/lib/workbook-types'
-import { bootstrapYDocFromWorkbook } from '../tinycld/calc/lib/y-doc-bootstrap'
+import { type ServerWorkbookModel, seedServerDoc } from './_server-doc'
 
 function makeDoc(): Y.Doc {
     const doc = new Y.Doc()
-    const model: WorkbookModel = {
+    const model: ServerWorkbookModel = {
         sheets: [
             { name: 'Sheet1', rowCount: 5, colCount: 5, cells: {} },
             { name: 'Sheet2', rowCount: 5, colCount: 5, cells: {} },
         ],
     }
-    bootstrapYDocFromWorkbook(doc, model)
+    seedServerDoc(doc, model)
     return doc
 }
 

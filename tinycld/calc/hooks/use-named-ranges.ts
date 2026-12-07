@@ -4,12 +4,11 @@ import type * as Y from 'yjs'
 import { getFormulaBridge } from '../lib/formula/bridge'
 import type { NamedRange, NamedRangeKey } from '../lib/named-ranges/types'
 import {
+    findExistingKey,
     listNamedRanges,
     normalizeExpression,
-    normalizeName,
-    readNamedRange,
     removeNamedRangeByKey,
-    renameNamedRange,
+    updateNamedRange,
     validateName,
     writeNamedRange,
 } from '../lib/named-ranges/y-binding'
@@ -229,24 +228,9 @@ export function useNamedRangeMutations(doc: Y.Doc | null): NamedRangeMutations {
                         reason: `A name "${input.name.trim()}" already exists in this scope.`,
                     }
                 }
-                let key: NamedRangeKey | null = existingKey
+                let key: NamedRangeKey | null = null
                 doc.transact(() => {
-                    const nextKey = renameNamedRange(doc, existingKey, input.name)
-                    if (nextKey == null) {
-                        key = null
-                        return
-                    }
-                    // After renameNamedRange, the entry lives at nextKey.
-                    // Update expression / scope / comment via writeNamedRange,
-                    // which overwrites the Y.Map at the same key.
-                    writeNamedRange(doc, input)
-                    // If the rename moved the entry to a new key AND the
-                    // input retained the old display name (shouldn't happen
-                    // — caller passes the new name — but defensive), clean up.
-                    if (nextKey !== existingKey && nextKey !== normalizeName(input.name)) {
-                        removeNamedRangeByKey(doc, existingKey)
-                    }
-                    key = normalizeName(input.name)
+                    key = updateNamedRange(doc, existingKey, input)
                 }, LOCAL_ORIGIN)
                 if (key == null) {
                     return {
@@ -269,21 +253,14 @@ export function useNamedRangeMutations(doc: Y.Doc | null): NamedRangeMutations {
 // taken within the same scope. Workbook-global and sheet-local scopes
 // are independent — a local name and a global name can share the same
 // identifier.
-//
-// Single normalize + single map lookup; no separate findExistingKey
-// pass.
 function isDuplicateName(
     doc: Y.Doc,
     name: string,
     scope: string | null,
     exceptKey: NamedRangeKey | null
 ): boolean {
-    const key = normalizeName(name)
-    if (key === exceptKey) return false
-    const map = doc.getMap<Y.Map<unknown>>(NAMED_RANGES_MAP)
-    const existing = readNamedRange(map.get(key))
-    if (existing == null) return false
-    return existing.scope === scope
+    const key = findExistingKey(doc, name, scope)
+    return key != null && key !== exceptKey
 }
 
 function sameNamedRanges(a: NamedRangeEntry[], b: NamedRangeEntry[]): boolean {

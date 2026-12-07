@@ -5,7 +5,7 @@ import { useGridStore, useGridStoreApi } from '../hooks/use-grid-store'
 import { useNamedRanges, useScopedNamedRanges } from '../hooks/use-named-ranges'
 import { useAllYSheets, useYSheets } from '../hooks/use-y-sheets'
 import { encodeSheetName } from '../lib/named-ranges/sheet-prefix'
-import { normalizeExpression, validateName } from '../lib/named-ranges/y-binding'
+import { normalizeExpression, normalizeName, validateName } from '../lib/named-ranges/y-binding'
 import { parseA1Range } from '../lib/pivot/range-parse'
 import { primaryAnchor, type Selection } from '../lib/selection-range'
 import { useNamedRangesDialogStore } from '../lib/stores/named-ranges-dialog-store'
@@ -81,8 +81,8 @@ export function NameBox({ doc, sheetId, onActivateSheet }: NameBoxProps) {
         // 1. Try name match (case-insensitive) against in-scope entries
         //    only. Sheet-local shadows global, matching HF's evaluation
         //    precedence (scoped.list is sorted locals-first).
-        const lowered = raw.toLowerCase()
-        const matchedName = scoped.list.find(r => r.key === lowered)
+        const lowered = normalizeName(raw)
+        const matchedName = scoped.list.find(r => normalizeName(r.range.name) === lowered)
         if (matchedName != null) {
             jumpToExpression(
                 store,

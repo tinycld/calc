@@ -1,0 +1,137 @@
+{
+    "cells": {
+        "sheet1:1:1": {
+            "display": "Region",
+            "kind": "string",
+            "raw": "Region",
+            "style": {
+                "font": {
+                    "bold": true,
+                    "size": "10.5"
+                },
+                "numFmt": "@"
+            }
+        },
+        "sheet1:1:2": {
+            "display": "Sales",
+            "kind": "string",
+            "raw": "Sales"
+        },
+        "sheet1:2:1": {
+            "display": "42",
+            "kind": "number",
+            "raw": 42
+        },
+        "sheet1:2:2": {
+            "display": "13.5",
+            "kind": "number",
+            "raw": [
+                13.5
+            ]
+        },
+        "sheet1:3:1": {
+            "display": "TRUE",
+            "kind": "boolean",
+            "raw": true
+        },
+        "sheet1:3:2": {
+            "display": "2024-01-15",
+            "kind": "date",
+            "raw": "2024-01-15"
+        },
+        "sheet1:4:1": {
+            "display": "55.5",
+            "formula": "=A2+B2",
+            "kind": "formula",
+            "raw": [
+                55.5
+            ]
+        },
+        "sheet1:4:2": {
+            "display": "site",
+            "kind": "string",
+            "link": "https://example.com",
+            "raw": "site"
+        }
+    },
+    "namedRanges": {
+        "sheet1!local": {
+            "expression": "=Data!$A$1",
+            "name": "Local",
+            "scope": "sheet1"
+        },
+        "taxrate": {
+            "expression": "=0.085",
+            "name": "TaxRate",
+            "scope": null
+        }
+    },
+    "pivots": {
+        "p1": {
+            "colGrandTotals": true,
+            "colSubtotals": false,
+            "cols": [],
+            "filterSelections": {},
+            "filters": [],
+            "rowGrandTotals": true,
+            "rowSubtotals": false,
+            "rows": [
+                {
+                    "sourceColumn": "Region"
+                }
+            ],
+            "sourceRange": "Data!A1:B4",
+            "targetSheetName": "Pivot",
+            "values": [
+                {
+                    "aggregation": "sum",
+                    "sourceColumn": "Sales"
+                }
+            ]
+        }
+    },
+    "sheets": {
+        "sheet1": {
+            "colCount": 3,
+            "colWidths": {
+                "1": 120
+            },
+            "color": "#FF0000",
+            "defaultColWidth": 69,
+            "defaultRowHeight": 20,
+            "frozenCols": 1,
+            "frozenRows": 1,
+            "hideGridLines": true,
+            "merges": {
+                "1:2": {
+                    "colSpan": 2,
+                    "rowSpan": 1
+                }
+            },
+            "name": "Data",
+            "position": 0,
+            "rowCount": 4,
+            "rowHeights": {
+                "2": 30
+            }
+        },
+        "sheet2": {
+            "colCount": 1,
+            "hidden": true,
+            "name": "Pivot",
+            "pivotId": "p1",
+            "position": 1,
+            "rowCount": 1
+        }
+    },
+    "workbook": {
+        "defaultFont": {
+            "name": "Calibri",
+            "size": [
+                11.5
+            ]
+        },
+        "definedNamesSeeded": true,
+        "sheetFactsSeeded": true
+    }
+}

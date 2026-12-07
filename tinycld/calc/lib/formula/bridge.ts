@@ -45,7 +45,7 @@ export class FormulaBridge {
     // Tracks which named ranges are currently mirrored into HF so the
     // observer can detect rename / scope-change / removal without
     // querying HF (which doesn't expose per-key scope lookup cheaply).
-    // Keyed by NAMED_RANGES_MAP key (lowercase). Value is the
+    // Keyed by NAMED_RANGES_MAP key (see namedRangeKey). Value is the
     // (expression, scope) tuple last pushed into HF; `scope` is the
     // Y.Doc sheet id or null for global.
     private readonly syncedNames: Map<
@@ -428,7 +428,13 @@ export class FormulaBridge {
                     if (parent != null) touched.add(parent)
                 }
             }
-            for (const key of touched) {
+            // Removals first: an entry that moves to another key in one
+            // transaction (a scope change, or a sheet name leaving its
+            // pre-scoped-key slot) must leave HF before its new key adds
+            // the same name and scope back.
+            const removed = [...touched].filter(key => !namedRangesMap.has(key))
+            const present = [...touched].filter(key => namedRangesMap.has(key))
+            for (const key of [...removed, ...present]) {
                 this.reconcileNamedRange(key)
             }
         }

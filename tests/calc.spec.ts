@@ -905,12 +905,9 @@ test.describe('Calc', () => {
 
             // The Underline toolbar button should reflect the active
             // state. ToolbarButton's active prop produces an outlined/
-            // tinted background — the simplest signal is aria-pressed,
-            // which RN-Web emits from accessibilityState.selected for
-            // Pressable. Fall back to checking the button is at least
-            // styled distinctly.
+            // tinted background, and pressedA11y gives it aria-pressed.
             const underlineBtn = page.getByRole('button', { name: 'Underline' })
-            await expect(underlineBtn).toBeVisible()
+            await expect(underlineBtn).toHaveAttribute('aria-pressed', 'true')
         })
 
         test('Cmd+B over a drag-selected range bolds every cell', async ({ page }) => {

@@ -1,3 +1,4 @@
+import { choiceA11y } from '@tinycld/core/lib/a11y-state'
 import { useThemeColor } from '@tinycld/core/lib/use-app-theme'
 import { ChevronDown, ChevronUp, X } from 'lucide-react-native'
 import { useCallback, useMemo } from 'react'
@@ -287,9 +288,8 @@ function OptionToggle({ label, value, onChange }: OptionToggleProps) {
     const fg = useThemeColor('foreground')
     return (
         <Pressable
-            accessibilityRole="checkbox"
+            {...choiceA11y('checkbox', value)}
             accessibilityLabel={label}
-            accessibilityState={{ checked: value }}
             onPress={() => onChange(!value)}
             hitSlop={Platform.OS === 'web' ? undefined : { top: 6, bottom: 6, left: 4, right: 4 }}
             className={`rounded border border-border px-2 ${value ? 'bg-accent' : ''}`}

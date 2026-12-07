@@ -43,8 +43,9 @@ Each name belongs to either the **workbook** (visible everywhere) or one **sheet
 ## Naming rules
 
 - Must start with a letter or underscore.
-- Can contain letters, digits, underscores, and periods.
-- Cannot look like a cell reference (`Q4`, `YEAR2023`, `R4C5`).
+- Can contain letters, numbers (such as `2` or `²`), underscores, and periods.
+- Cannot look like a cell reference (`Q4`, `XFD1`, `R4C5`, `R4`, `C7`).
+- Cannot be `R` or `C` alone.
 - Must be unique within its scope (case-insensitive).
 
 ## Editing and deleting
@@ -57,6 +58,21 @@ Cells that depend on a deleted name show `#NAME?` — restore with ⌘Z or redef
 
 - **Rename a sheet** → references inside named-range expressions are rewritten automatically.
 - **Delete a sheet** → names scoped *to that sheet* are removed. Workbook-global names that reference the deleted sheet stay (cells show `#REF!`) so you can edit them to recover.
+
+## Excel files
+
+Named ranges are saved in the spreadsheet file as Excel defined names, so they are kept when you download the file and open it in Excel or Sheets. Names in a file you upload show in **Data → Named ranges…**. Some names in a file are not shown, but Calc keeps them in the file:
+
+- Excel's built-in names, such as a print area.
+- Hidden names.
+- Names with an empty definition.
+- Names that point to another workbook.
+- Names that belong to a sheet the file does not have.
+- Names that do not follow the naming rules above.
+
+If you define a name with the same text and scope as one of these, your name replaces it when the file is saved.
+
+A constant that Calc reads as a number is saved as that number. For example, `8.5%` is saved as `0.085`, `$100` as `100`, and the date `2024-01-15` as its date serial number `45306`. When you open the file again, the name shows the number. A name's comment is not saved in the file.
 
 ## Limits
 

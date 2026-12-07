@@ -1,3 +1,4 @@
+import { selectedA11y } from '@tinycld/core/lib/a11y-state'
 import { useToastStore } from '@tinycld/core/lib/stores/toast-store'
 import { useThemeColor } from '@tinycld/core/lib/use-app-theme'
 import { Menu } from '@tinycld/core/ui/menu'
@@ -172,7 +173,7 @@ function SheetTab({
                     onPress={handleSelect}
                     onLongPress={handleLongPress}
                     accessibilityRole="tab"
-                    accessibilityState={{ selected: isActive }}
+                    {...selectedA11y(isActive)}
                 >
                     <TabBody
                         sheet={sheet}
@@ -192,7 +193,7 @@ function SheetTab({
             onPress={handleSelect}
             onLongPress={handleLongPress}
             accessibilityRole="tab"
-            accessibilityState={{ selected: isActive }}
+            {...selectedA11y(isActive)}
         >
             <TabBody
                 sheet={sheet}

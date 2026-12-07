@@ -1,3 +1,4 @@
+import { pressedA11y } from '@tinycld/core/lib/a11y-state'
 import { useThemeColor } from '@tinycld/core/lib/use-app-theme'
 import { Menu, useOpenMenu } from '@tinycld/core/ui/menubar'
 import { Popover, usePopoverContext } from '@tinycld/core/ui/popover'
@@ -188,7 +189,7 @@ function PatternButton({ option, isActive, accent, fg, onSelect }: PatternButton
             onPress={() => onSelect(option.id)}
             accessibilityLabel={option.label}
             accessibilityRole="button"
-            accessibilityState={{ selected: isActive }}
+            {...pressedA11y(isActive)}
             hitSlop={Platform.OS === 'web' ? undefined : { top: 6, bottom: 6, left: 4, right: 4 }}
             className={`items-center justify-center rounded ${isActive ? 'bg-accent' : ''}`}
             style={{
@@ -274,7 +275,7 @@ function LineStyleRow({ line, isActive, accent, border, fg, onSelect }: LineStyl
             onPress={() => onSelect(line.id)}
             accessibilityLabel={line.label}
             accessibilityRole="button"
-            accessibilityState={{ selected: isActive }}
+            {...pressedA11y(isActive)}
             hitSlop={Platform.OS === 'web' ? undefined : { top: 6, bottom: 6, left: 4, right: 4 }}
             style={{
                 paddingHorizontal: 6,

@@ -17,7 +17,7 @@ import (
 // real round-trip.
 //
 // style is optional; when non-nil it's reproduced as nested YMaps
-// under cell['style'], mirroring what bootstrapYDocFromWorkbook stamps
+// under cell['style'], mirroring what BootstrapYDocFromWorkbook stamps
 // for styled cells.
 func buildSheetsUpdate(t testing.TB, sheetID, sheetName string, sheetPos, rowCount, colCount, row, col int, raw, display string, style map[string]any) []byte {
 	t.Helper()
@@ -50,7 +50,7 @@ func buildSheetsUpdate(t testing.TB, sheetID, sheetName string, sheetPos, rowCou
 }
 
 // buildStyleYMap converts a plain Go map into a YMap tree that
-// matches the schema bootstrapYDocFromWorkbook (TS) writes — group
+// matches the schema the client's buildStyleYMap writes — group
 // values are nested YMaps, scalars sit at the top level. Recurses
 // exactly one level (font / fill / alignment groups + flat numFmt).
 func buildStyleYMap(style map[string]any) *ycrdt.YMap {

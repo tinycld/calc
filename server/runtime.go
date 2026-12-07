@@ -305,6 +305,10 @@ func (h *sheetsDocHandle) Snapshot() (YDocSnapshot, error) {
 	}
 	if workbookMap, ok := h.doc.GetMap(workbookMapName).(*ycrdt.YMap); ok {
 		snap.SheetFactsSeeded = boolFromAny(workbookMap.Get(sheetFactsSeededKey))
+		snap.DefinedNamesSeeded = boolFromAny(workbookMap.Get(definedNamesSeededKey))
+	}
+	if namedRangesMap, ok := h.doc.GetMap(namedRangesMapName).(*ycrdt.YMap); ok {
+		snap.NamedRanges = collectNamedRanges(namedRangesMap)
 	}
 	return snap, nil
 }

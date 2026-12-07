@@ -360,11 +360,34 @@ func TestSerializerEmptySnapshot(t *testing.T) {
 	}
 }
 
-// TestSerializerEmptyOriginal: zero-length input must error rather
-// than silently produce an empty workbook.
+// TestSerializerEmptyOriginal: an item with no file (or a zero-byte
+// file) bootstraps an empty room. Its first save has no original bytes,
+// so the serializer starts from the blank workbook and the snapshot's
+// sheets and cells land in a valid xlsx.
 func TestSerializerEmptyOriginal(t *testing.T) {
-	if _, err := serializeSnapshotToXLSX(t.Context(), nil, YDocSnapshot{}, nil); err == nil {
-		t.Fatal("expected error for nil original bytes, got nil")
+	snap := YDocSnapshot{
+		Sheets: []SheetMeta{{ID: "sheet1", Name: "Budget", Position: 0}},
+		Cells: []CellEntry{
+			{SheetID: "sheet1", Row: 1, Col: 1, Kind: "string", RawString: "hello", Display: "hello"},
+		},
+	}
+	for _, original := range [][]byte{nil, {}} {
+		out, err := serializeSnapshotToXLSX(t.Context(), original, snap, nil)
+		if err != nil {
+			t.Fatalf("serialize with %d original bytes: %v", len(original), err)
+		}
+		f, err := excelize.OpenReader(bytes.NewReader(out))
+		if err != nil {
+			t.Fatalf("open output: %v", err)
+		}
+		sheets := f.GetSheetList()
+		_ = f.Close()
+		if len(sheets) != 1 || sheets[0] != "Budget" {
+			t.Fatalf("sheets = %v, want [Budget]", sheets)
+		}
+		if got := readCell(t, out, "Budget", 1, 1); got != "hello" {
+			t.Fatalf("A1 = %q, want hello", got)
+		}
 	}
 }
 

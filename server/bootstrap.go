@@ -24,6 +24,9 @@ type WorkbookModel struct {
 	// with no font name or size of its own draws in. Nil when the file
 	// has no styles part.
 	DefaultFont *WorkbookFontDTO `json:"defaultFont,omitempty"`
+	// NamedRanges are the file's defined names calc models (see
+	// isModeledDefinedName), sorted by lower-cased name, then scope.
+	NamedRanges []NamedRangeDTO `json:"namedRanges,omitempty"`
 }
 
 // WorkbookFontDTO is the workbook default font (Size in points).
@@ -137,6 +140,7 @@ func ReadWorkbookFromXLSX(ctx context.Context, xlsxBytes []byte, rowCap, colCap 
 	for i := range wb.Sheets {
 		out.Sheets = append(out.Sheets, readWorksheet(&wb.Sheets[i], rowCap, colCap, wb.Date1904))
 	}
+	out.NamedRanges = readNamedRanges(wb.DefinedNames, len(wb.Sheets))
 	pivots, err := readPivots(ctx, xlsxBytes)
 	if err != nil {
 		return WorkbookModel{}, fmt.Errorf("calc: read pivots: %w", err)
@@ -750,7 +754,7 @@ type bootstrapSheet struct {
 // was moved off, or at the end when that is unknown; new sheets take
 // the ids after the imported ones. Each pivot's target sheet records
 // the pivot ID under pivotSheetKey; when several pivots share a target
-// the last one wins, as in the TS writeBootstrapPivots.
+// the last one wins.
 func planBootstrapSheets(model WorkbookModel) []bootstrapSheet {
 	imported := make(map[string]bool, len(model.Sheets))
 	for _, s := range model.Sheets {
@@ -801,16 +805,18 @@ func planBootstrapSheets(model WorkbookModel) []bootstrapSheet {
 }
 
 // BootstrapYDocFromWorkbook seeds an empty server-side Y.Doc from a
-// WorkbookModel. Mirrors bootstrapYDocFromWorkbook (TS) so the wire
-// shape clients see in their first SyncReply is identical to what the
-// pre-removal client-side bootstrap would have written.
+// WorkbookModel. It is the only bootstrap: the client never seeds a
+// doc, and its readers (tinycld/calc/lib/y-doc-bootstrap.ts and the
+// per-feature y-binding modules) read the shape written here. The
+// server-doc-shape fixture (server_doc_shape_test.go) pins that shape
+// for the TS unit tests.
 //
-// Sheet IDs follow the same `sheet${i+1}` convention as the TS
-// version. Each cell is its own nested YMap; styles land under the
+// Sheet IDs are `sheet${i+1}`. Each cell is its own nested YMap; styles land under the
 // cell's `style` key as a YMap of group YMaps + flat scalars. Pivots
 // land in the top-level `pivots` map (see buildPivotYMap) and mark
 // their target sheet; see planBootstrapSheets for pivot sheets the
-// workbook does not have.
+// workbook does not have. Named ranges land in the top-level
+// `namedRanges` map (see named_ranges.go).
 func BootstrapYDocFromWorkbook(doc *ycrdt.Doc, model WorkbookModel) error {
 	sheetsAny := doc.GetMap("sheets")
 	cellsAny := doc.GetMap("cells")
@@ -831,6 +837,10 @@ func BootstrapYDocFromWorkbook(doc *ycrdt.Doc, model WorkbookModel) error {
 	workbookMap, ok := doc.GetMap(workbookMapName).(*ycrdt.YMap)
 	if !ok {
 		return fmt.Errorf("calc: bootstrap: workbook map is not a YMap")
+	}
+	namedRangesMap, ok := doc.GetMap(namedRangesMapName).(*ycrdt.YMap)
+	if !ok {
+		return fmt.Errorf("calc: bootstrap: namedRanges map is not a YMap")
 	}
 	sheetsMap, ok := sheetsAny.(*ycrdt.YMap)
 	if !ok {
@@ -1001,7 +1011,11 @@ func BootstrapYDocFromWorkbook(doc *ycrdt.Doc, model WorkbookModel) error {
 			}
 			workbookMap.Set(defaultFontKey, font)
 		}
+		for _, r := range model.NamedRanges {
+			namedRangesMap.Set(namedRangeKey(r.Name, r.Scope), buildNamedRangeYMap(r))
+		}
 		workbookMap.Set(sheetFactsSeededKey, true)
+		workbookMap.Set(definedNamesSeededKey, true)
 	}, nil)
 	return nil
 }

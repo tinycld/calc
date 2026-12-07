@@ -4,20 +4,16 @@ import * as Y from 'yjs'
 import { setYCell } from '../tinycld/calc/hooks/use-y-cell'
 import { FormulaBridge } from '../tinycld/calc/lib/formula/bridge'
 import { HYPERFORMULA_CONFIG } from '../tinycld/calc/lib/formula/hyperformula-config'
-import type { WorkbookModel } from '../tinycld/calc/lib/workbook-types'
 import { yCellKey } from '../tinycld/calc/lib/y-cell-key'
-import {
-    bootstrapYDocFromWorkbook,
-    CELLS_MAP,
-    readYCell,
-} from '../tinycld/calc/lib/y-doc-bootstrap'
+import { CELLS_MAP, readYCell } from '../tinycld/calc/lib/y-doc-bootstrap'
+import { type ServerWorkbookModel, seedServerDoc } from './_server-doc'
 
 // Dates are stored as ISO strings in the doc. The bridge must hand them
 // to HyperFormula as dates (so date math works), keep text cells as
 // text (so "12/6/24" typed as text is not re-read as a date), and give
 // a date result a date format when the cell has none.
 
-function workbook(): WorkbookModel {
+function workbook(): ServerWorkbookModel {
     return {
         sheets: [
             {
@@ -48,7 +44,7 @@ function cell(doc: Y.Doc, row: number, col: number) {
 describe('FormulaBridge dates', () => {
     it('does date math on an imported ISO date', () => {
         const doc = new Y.Doc()
-        bootstrapYDocFromWorkbook(doc, workbook())
+        seedServerDoc(doc, workbook())
         const bridge = startBridge(doc)
         try {
             setYCell(doc, 'sheet1', 2, 1, '=A1+1')
@@ -60,7 +56,7 @@ describe('FormulaBridge dates', () => {
 
     it('gives a date result a date format when the cell has none', () => {
         const doc = new Y.Doc()
-        bootstrapYDocFromWorkbook(doc, workbook())
+        seedServerDoc(doc, workbook())
         const bridge = startBridge(doc)
         try {
             setYCell(doc, 'sheet1', 2, 1, '=A1+1')
@@ -72,7 +68,7 @@ describe('FormulaBridge dates', () => {
 
     it('keeps a number result unformatted', () => {
         const doc = new Y.Doc()
-        bootstrapYDocFromWorkbook(doc, workbook())
+        seedServerDoc(doc, workbook())
         const bridge = startBridge(doc)
         try {
             setYCell(doc, 'sheet1', 2, 1, '=A1-A1')
@@ -85,7 +81,7 @@ describe('FormulaBridge dates', () => {
 
     it('keeps text that looks like a date as text', () => {
         const doc = new Y.Doc()
-        bootstrapYDocFromWorkbook(doc, workbook())
+        seedServerDoc(doc, workbook())
         const bridge = startBridge(doc)
         try {
             setYCell(doc, 'sheet1', 2, 2, '=B1')
@@ -99,7 +95,7 @@ describe('FormulaBridge dates', () => {
 
     it('reads a typed US date as a date', () => {
         const doc = new Y.Doc()
-        bootstrapYDocFromWorkbook(doc, workbook())
+        seedServerDoc(doc, workbook())
         const bridge = startBridge(doc)
         try {
             setYCell(doc, 'sheet1', 3, 1, '12/31/2025')

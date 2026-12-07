@@ -14,17 +14,17 @@ import {
     removeNamedRangeByKey,
     writeNamedRange,
 } from '../tinycld/calc/lib/named-ranges/y-binding'
-import type { WorkbookModel } from '../tinycld/calc/lib/workbook-types'
 import { yCellKey } from '../tinycld/calc/lib/y-cell-key'
-import { bootstrapYDocFromWorkbook, CELLS_MAP } from '../tinycld/calc/lib/y-doc-bootstrap'
+import { CELLS_MAP, NAMED_RANGES_MAP } from '../tinycld/calc/lib/y-doc-bootstrap'
+import { type ServerWorkbookModel, seedServerDoc } from './_server-doc'
 
-function emptySheet(): WorkbookModel {
+function emptySheet(): ServerWorkbookModel {
     return {
         sheets: [{ name: 'Sheet1', rowCount: 5, colCount: 5, cells: {} }],
     }
 }
 
-function twoSheets(): WorkbookModel {
+function twoSheets(): ServerWorkbookModel {
     return {
         sheets: [
             { name: 'Sheet1', rowCount: 5, colCount: 5, cells: {} },
@@ -50,7 +50,7 @@ function startBridge(doc: Y.Doc): FormulaBridge {
 describe('FormulaBridge named ranges', () => {
     it('mirrors a global constant name into HF on bootstrap', () => {
         const doc = new Y.Doc()
-        bootstrapYDocFromWorkbook(doc, emptySheet())
+        seedServerDoc(doc, emptySheet())
         doc.transact(() => {
             writeNamedRange(doc, { name: 'TaxRate', expression: '=0.1', scope: null })
         }, LOCAL_ORIGIN)
@@ -71,7 +71,7 @@ describe('FormulaBridge named ranges', () => {
 
     it('mirrors a range name and recomputes when underlying data changes', () => {
         const doc = new Y.Doc()
-        bootstrapYDocFromWorkbook(doc, emptySheet())
+        seedServerDoc(doc, emptySheet())
         doc.transact(() => {
             writeNamedRange(doc, {
                 name: 'Revenue',
@@ -101,7 +101,7 @@ describe('FormulaBridge named ranges', () => {
 
     it('reacts to live add / change / remove of a name', () => {
         const doc = new Y.Doc()
-        bootstrapYDocFromWorkbook(doc, emptySheet())
+        seedServerDoc(doc, emptySheet())
         const bridge = startBridge(doc)
         try {
             setYCellTyped(doc, 'sheet1', 1, 1, {
@@ -138,7 +138,7 @@ describe('FormulaBridge named ranges', () => {
 
     it('propagates sheet rename into named-range expressions', () => {
         const doc = new Y.Doc()
-        bootstrapYDocFromWorkbook(doc, twoSheets())
+        seedServerDoc(doc, twoSheets())
         doc.transact(() => {
             writeNamedRange(doc, {
                 name: 'Revenue',
@@ -161,7 +161,7 @@ describe('FormulaBridge named ranges', () => {
         // bootstrapNamedRanges, so HF must recompute on
         // addNamedExpression to make this pass.
         const doc = new Y.Doc()
-        bootstrapYDocFromWorkbook(doc, emptySheet())
+        seedServerDoc(doc, emptySheet())
         doc.transact(() => {
             writeNamedRange(doc, { name: 'TaxRate', expression: '=0.2', scope: null })
         }, LOCAL_ORIGIN)
@@ -185,7 +185,7 @@ describe('FormulaBridge named ranges', () => {
         // preview column in the Name Manager stays live as the user
         // edits cells the name references.
         const doc = new Y.Doc()
-        bootstrapYDocFromWorkbook(doc, emptySheet())
+        seedServerDoc(doc, emptySheet())
         doc.transact(() => {
             writeNamedRange(doc, {
                 name: 'Revenue',
@@ -218,7 +218,7 @@ describe('FormulaBridge named ranges', () => {
         // many entries with mixed forms to catch regressions in the
         // optimized path.
         const doc = new Y.Doc()
-        bootstrapYDocFromWorkbook(doc, twoSheets())
+        seedServerDoc(doc, twoSheets())
         doc.transact(() => {
             for (let i = 1; i <= 50; i++) {
                 writeNamedRange(doc, {
@@ -254,7 +254,7 @@ describe('FormulaBridge named ranges', () => {
 
     it('drops sheet-scoped named ranges when the scope sheet is deleted', () => {
         const doc = new Y.Doc()
-        bootstrapYDocFromWorkbook(doc, twoSheets())
+        seedServerDoc(doc, twoSheets())
         doc.transact(() => {
             writeNamedRange(doc, {
                 name: 'Local',
@@ -272,5 +272,68 @@ describe('FormulaBridge named ranges', () => {
         }, LOCAL_ORIGIN)
         const list = listNamedRanges(doc)
         expect(list.map(e => e.range.name)).toEqual(['Global'])
+    })
+
+    it('evaluates a sheet name over a workbook name with the same text', () => {
+        const doc = new Y.Doc()
+        seedServerDoc(doc, {
+            ...twoSheets(),
+            namedRanges: [
+                { name: 'Rate', expression: '=1' },
+                { name: 'Rate', expression: '=2', scope: 'sheet2' },
+            ],
+        })
+        const bridge = startBridge(doc)
+        try {
+            for (const sheetId of ['sheet1', 'sheet2']) {
+                setYCellTyped(doc, sheetId, 1, 1, {
+                    kind: 'formula',
+                    raw: null,
+                    display: '=Rate*10',
+                    formula: '=Rate*10',
+                })
+            }
+            expect(readRaw(doc, 'sheet1', 1, 1)).toBe(10)
+            expect(readRaw(doc, 'sheet2', 1, 1)).toBe(20)
+        } finally {
+            bridge.stop()
+        }
+    })
+
+    it('keeps a sheet name in the engine when its entry moves to the scoped key', () => {
+        // A doc written before scoped keys holds the sheet name under
+        // the bare name; adding a workbook name with the same text moves
+        // it in the same transaction.
+        const doc = new Y.Doc()
+        seedServerDoc(doc, twoSheets())
+        const legacy = new Y.Map<unknown>()
+        legacy.set('name', 'Rate')
+        legacy.set('expression', '=2')
+        legacy.set('scope', 'sheet2')
+        doc.getMap<Y.Map<unknown>>(NAMED_RANGES_MAP).set('rate', legacy)
+        const bridge = startBridge(doc)
+        try {
+            setYCellTyped(doc, 'sheet2', 1, 1, {
+                kind: 'formula',
+                raw: null,
+                display: '=Rate*10',
+                formula: '=Rate*10',
+            })
+            expect(readRaw(doc, 'sheet2', 1, 1)).toBe(20)
+
+            doc.transact(() => {
+                writeNamedRange(doc, { name: 'Rate', expression: '=1', scope: null })
+            }, LOCAL_ORIGIN)
+            setYCellTyped(doc, 'sheet1', 1, 1, {
+                kind: 'formula',
+                raw: null,
+                display: '=Rate*10',
+                formula: '=Rate*10',
+            })
+            expect(readRaw(doc, 'sheet1', 1, 1)).toBe(10)
+            expect(readRaw(doc, 'sheet2', 1, 1)).toBe(20)
+        } finally {
+            bridge.stop()
+        }
     })
 })

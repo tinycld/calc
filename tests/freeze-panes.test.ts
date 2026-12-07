@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
-import type { WorkbookModel } from '../tinycld/calc/lib/workbook-types'
 import {
-    bootstrapYDocFromWorkbook,
     FROZEN_COLS_KEY,
     FROZEN_ROWS_KEY,
     readFrozenCount,
@@ -12,8 +10,8 @@ import {
 
 // Pin the freeze-pane Y.Doc layer: the meta-key reader/writer round-
 // trips, setting count <= 0 deletes the key (sparse "no freeze"
-// state), independent axes, and bootstrap brings frozen counts in
-// from the parsed WorkbookModel.
+// state), and independent axes. The server bootstrap seeds the counts
+// from the xlsx (server/bootstrap.go; pinned by server-doc-shape).
 
 function bootstrap(doc: Y.Doc, sheetIds: string[] = ['sheet1']): void {
     const sheetsMap = doc.getMap<Y.Map<unknown>>(SHEETS_MAP)
@@ -112,57 +110,6 @@ describe('frozen rows / cols on the sheet Y.Map', () => {
         })
         setYFrozenCount(doc, 'sheet1', FROZEN_ROWS_KEY, 2)
         expect(updates).toBe(1)
-    })
-})
-
-describe('bootstrapYDocFromWorkbook with frozen counts', () => {
-    it('copies frozenRows / frozenCols onto the sheet meta', () => {
-        const doc = new Y.Doc()
-        const wb: WorkbookModel = {
-            sheets: [
-                {
-                    name: 'A',
-                    rowCount: 5,
-                    colCount: 5,
-                    cells: {},
-                    frozenRows: 1,
-                    frozenCols: 2,
-                },
-                {
-                    name: 'B',
-                    rowCount: 5,
-                    colCount: 5,
-                    cells: {},
-                },
-            ],
-        }
-        bootstrapYDocFromWorkbook(doc, wb)
-        const sheetsMap = doc.getMap<Y.Map<unknown>>(SHEETS_MAP)
-        expect(readFrozenCount(sheetsMap.get('sheet1'), FROZEN_ROWS_KEY)).toBe(1)
-        expect(readFrozenCount(sheetsMap.get('sheet1'), FROZEN_COLS_KEY)).toBe(2)
-        // No freeze on sheet B → keys absent.
-        expect(readFrozenCount(sheetsMap.get('sheet2'), FROZEN_ROWS_KEY)).toBeUndefined()
-        expect(readFrozenCount(sheetsMap.get('sheet2'), FROZEN_COLS_KEY)).toBeUndefined()
-    })
-
-    it('skips frozen keys when the parsed value is zero', () => {
-        const doc = new Y.Doc()
-        const wb: WorkbookModel = {
-            sheets: [
-                {
-                    name: 'A',
-                    rowCount: 1,
-                    colCount: 1,
-                    cells: {},
-                    frozenRows: 0,
-                    frozenCols: 0,
-                },
-            ],
-        }
-        bootstrapYDocFromWorkbook(doc, wb)
-        const meta = doc.getMap<Y.Map<unknown>>(SHEETS_MAP).get('sheet1')
-        expect(meta?.has(FROZEN_ROWS_KEY)).toBe(false)
-        expect(meta?.has(FROZEN_COLS_KEY)).toBe(false)
     })
 })
 

@@ -63,10 +63,23 @@ Editing features:
 - **Named ranges** — assign workbook-defined names to a cell, range,
   or constant and use them in formulas; managed from **Data → Named
   ranges** or the right-click **Define name from selection** action
-  (`lib/named-ranges/`, `hooks/use-named-ranges.ts`). Names live only
-  in the `namedRanges` Y.Map: the server does not read or write xlsx
-  defined names, so names are not in the saved or downloaded xlsx and
-  are lost when the doc is re-seeded from the file
+  (`lib/named-ranges/`, `hooks/use-named-ranges.ts`). Names round-trip
+  through the xlsx defined names: the bootstrap reads them into the
+  `namedRanges` Y.Map and each save writes them back
+  (`server/named_ranges.go`). These file names are not shown in the
+  app and are kept as they are (`isModeledDefinedName`): built-in
+  `_xlnm.` names, hidden names, names with an empty definition,
+  external references (a `[` in the definition), names whose
+  `localSheetId` points past the workbook's sheets, and names that fail
+  calc's name rule (`validNamedRangeName`, the same rule as the
+  client's `validateName`). A name made in the app with the same text
+  and scope as one of them replaces it on save. A constant is written
+  as HyperFormula reads it: a percent, currency amount, date or time
+  becomes the number calc evaluates (8.5% → 0.085, 2024-01-15 → serial
+  45306), so a re-seed shows that number. A name's comment is not
+  written to the xlsx. If a file has a sheet whose part is missing,
+  omnidoc skips it on import, and the sheet names of later sheets are
+  put on the wrong sheet (`readNamedRanges`)
 - **Conditional formatting** — rule-based cell highlighting
   (`lib/conditional-format/`); rules round-trip through the xlsx
   conditional-format XML on save
@@ -325,12 +338,10 @@ are menu-only.
 ### Y.Doc as the shared format
 
 The wire format and the in-memory format are the same: a Yjs document with
-three top-level `Y.Map`s — `sheets`, `cells` and `pivots` — mirrored
-byte-for-byte on the client (yjs) and the server
-(`github.com/skyterra/y-crdt`). A fourth map, `workbook`, is written only
-by the server bootstrap; a fifth, `namedRanges` (`NAMED_RANGES_MAP` in
-`lib/y-doc-bootstrap.ts`), is written only by the client, and the server
-bootstrap does not create it.
+four top-level `Y.Map`s — `sheets`, `cells`, `pivots` and `namedRanges` —
+mirrored byte-for-byte on the client (yjs) and the server
+(`github.com/skyterra/y-crdt`). A fifth map, `workbook`, is written only
+by the server bootstrap.
 
 **`sheets`** — keyed by stable sheet id (`sheet1`, `sheet2`, …). Each value
 is a `Y.Map` with:
@@ -411,16 +422,30 @@ save the target sheet is written empty (see `docs/pivot.md`). Server-side
   sheet facts (gridlines, filter views, hyperlinks, hidden rows and
   columns) from the file; only such a doc is authoritative for them on
   save
+- `definedNamesSeeded: boolean` — marks a doc whose bootstrap seeded
+  `namedRanges` from the xlsx defined names; only such a doc owns the
+  file's names on save (a name deleted in the app is removed from the
+  file). An older doc keeps the file's names and adds its own
+
+**`namedRanges`** — keyed by `namedRangeKey` (`lib/named-ranges/y-binding.ts`,
+mirrored in `server/named_ranges.go`): the lower-cased name for a
+workbook name, `${sheetId}!${lower-cased name}` for a sheet name, so a
+workbook name and a sheet name with the same text are two entries. A doc
+written before scoped keys holds a sheet name under its bare lower-cased
+name; readers take the scope from the entry, and `writeNamedRange` moves
+such an entry when a workbook name needs its key. Each value is a `Y.Map` `{ name, expression,
+scope, comment? }`: `expression` is HyperFormula raw content
+(`=Sheet1!$A$1:$A$10`, `=0.085`, or a plain constant), and `scope` is a
+sheet id or `null` for a workbook-global name. The server converts to
+and from the xlsx defined names in `server/named_ranges.go`.
 
 `BootstrapYDocFromWorkbook` in `server/bootstrap.go` is the only
-production bootstrap. The client never parses xlsx — when a room opens,
-the server has already stamped the doc and the first `SyncReply` carries
-populated state. `bootstrapYDocFromWorkbook` in
-`tinycld/calc/lib/y-doc-bootstrap.ts` is a TS copy that only the unit
-tests call, and it writes a subset of the Go keys: it does not write
-`defaultRowHeight` / `defaultColWidth`, `hideGridLines`, `filterView`,
-`rowHeights`, `colWidths`, `conditionalFormats`, `rowStyles`, the cell
-`link`, or the `workbook` map.
+bootstrap. The client never parses xlsx or seeds a doc — when a room
+opens, the server has already stamped the doc and the first `SyncReply`
+carries populated state. TS unit tests seed docs with
+`tests/_server-doc.ts`, which `tests/server-doc-shape.test.ts` holds to
+the doc the Go bootstrap writes for
+`server/testdata/server-doc-shape/model.json`.
 
 The `style` `Y.Map` shape is intentionally additive: a new attribute
 lands as one field in TS `CellStyle`, one field in Go `CellStyle`, one
@@ -449,10 +474,9 @@ via `useRealtimeRoom({ roomKind: 'calc', roomID: driveItemID, … })`:
    parse the xlsx with omnidoc `pkg/xlsx`, and seed the `Y.Doc` via
    `BootstrapYDocFromWorkbook` — all before the broker sends
    `SyncReply`. An item with no file or a zero-byte file yields an
-   empty doc, but `SaveRoom` cannot save it: the serializer needs base
-   xlsx bytes and fails each save ("called with empty original bytes").
-   A normal create never gets there, because `blankfile.Register`
-   attaches `blank.xlsx` to a file-less create.
+   empty doc. Its first `SaveRoom` starts from the embedded `blank.xlsx`
+   (the same workbook `blankfile.Register` attaches to a file-less
+   create), so the save writes a valid xlsx.
 3. **Updates** — every accepted `MsgDocUpdate` is folded into the
    server's doc via `ycrdt.ApplyUpdate`, then fanned out to other peers.
    Nothing is written per edit.
@@ -598,6 +622,9 @@ server/
                               encode / decode, write-back)
     hyperlinks.go             cell links ⇄ xlsx hyperlinks (URL, or
                               "#" + in-workbook location)
+    named_ranges.go           named ranges ⇄ xlsx defined names (bootstrap
+                              read, Y.Map encode / decode, write-back;
+                              names the app does not show pass through)
     numfmt_date.go            isDateNumFmt — which number formats draw a
                               date or time, so save shifts those values back
     blank.xlsx                embedded blank workbook (blankfile.Register)
@@ -728,7 +755,7 @@ tinycld/calc/
         use-filled-cells.ts        filled-cell set for text overflow
     lib/
         workbook-types.ts          CellKind, CellStyle, formatCell, PivotDefinition
-        y-doc-bootstrap.ts         SHEETS_MAP / CELLS_MAP / PIVOTS_MAP / NAMED_RANGES_MAP / bootstrap
+        y-doc-bootstrap.ts         SHEETS_MAP / CELLS_MAP / PIVOTS_MAP / NAMED_RANGES_MAP / cell readers
         y-cell-key.ts              ${sheet}:${row}:${col} keying
         cell-key-action.ts         cell-key-derived selection helpers
         cell-input.ts              parse a typed cell value into kind + raw

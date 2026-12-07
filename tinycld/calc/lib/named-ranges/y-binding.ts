@@ -4,13 +4,16 @@
 // in NAMED_RANGES_ORIGIN transactions so the bridge skips its own
 // writebacks.
 //
-// HF naming rules (enforced here so the form layer can show errors
-// before a write hits HF):
+// Naming rules (enforced here so the form layer can show errors before
+// a write hits HF). The server applies the identical rule
+// (validNamedRangeName in server/named_ranges.go); the shared cases are
+// in server/testdata/named-range-names.json.
 //
 //   - Must start with a Unicode letter or `_`.
-//   - Subsequent chars: Unicode letter / digit / `_` / `.`.
-//   - Must NOT look like an A1 reference (e.g. `Q4`, `YEAR2023`) or
-//     R1C1 reference (e.g. `R4C5`, `RC`). Case-insensitive comparison.
+//   - Subsequent chars: Unicode letter / Unicode number (\p{N}) / `_` / `.`.
+//   - Must NOT look like an A1 reference (e.g. `Q4`, `XFD1`), be `R` or
+//     `C` alone, or look like an R1C1 reference (e.g. `R4`, `C7`,
+//     `R4C5`, `RC`). Case-insensitive comparison.
 //   - Unique within a scope (case-insensitive). Workbook-global and
 //     sheet-local scopes are independent — a local name shadows a
 //     global of the same name within that sheet's evaluation context.
@@ -19,10 +22,11 @@ import * as Y from 'yjs'
 import { NAMED_RANGES_MAP } from '../y-doc-bootstrap'
 import type { NamedRange, NamedRangeKey, ValidationResult } from './types'
 
-// normalizeName is the case-insensitive key used to index NAMED_RANGES_MAP.
+// normalizeName is the case-insensitive form of a name, and the
+// NAMED_RANGES_MAP key of a workbook name (see namedRangeKey).
 // Lowercasing matches HF's case-insensitive lookup. Trimming guards
 // against UI inputs with surrounding whitespace.
-export function normalizeName(name: string): NamedRangeKey {
+export function normalizeName(name: string): string {
     return name.trim().toLowerCase()
 }
 
@@ -39,10 +43,11 @@ export function normalizeExpression(expr: string): string {
 // `addNamedExpression`. The patterns are deliberately narrow — Excel's
 // column space tops out at three letters (XFD), so anything wider
 // (e.g. `Tax2024` → 3 letters but `Year2023` → 4 letters) is fine as a
-// name. R1C1 follows Excel's convention: `R`, optional digits, `C`,
-// optional digits.
+// name. R1C1 follows Excel's convention: `R` and `C` alone are its row
+// and column shorthands, and `R<n>`, `C<n>`, `R<n>C<n>` and `RC` are
+// R1C1 references.
 const A1_RE = /^[A-Z]{1,3}\d+$/i
-const R1C1_RE = /^R\d*C\d*$/i
+const R1C1_RE = /^(R\d*(C\d*)?|C\d*)$/i
 // First char: letter or underscore. Unicode-aware to match HF's
 // permissive identifier rule.
 const FIRST_CHAR_RE = /^[\p{L}_]/u
@@ -72,7 +77,7 @@ export function validateName(name: string): ValidationResult {
     if (R1C1_RE.test(trimmed)) {
         return {
             ok: false,
-            reason: 'Name cannot look like an R1C1 reference.',
+            reason: 'Name cannot be R or C, or look like an R1C1 reference (e.g. R4C5).',
         }
     }
     return { ok: true }
@@ -98,10 +103,24 @@ export function readNamedRange(entry: unknown): NamedRange | null {
     }
 }
 
+// namedRangeKey is the NAMED_RANGES_MAP key of a name in a scope: the
+// normalized name for a workbook name, `${sheetId}!${normalized name}`
+// for a sheet name, so a workbook name and a sheet name with the same
+// text are two entries. Mirrors namedRangeKey in server/named_ranges.go.
+//
+// Docs written before scoped keys hold a sheet name under its bare
+// normalized name. Readers therefore take the scope from the entry, not
+// the key, and writeNamedRange moves such an entry when a workbook name
+// needs its key.
+export function namedRangeKey(name: string, scope: string | null): NamedRangeKey {
+    const normalized = normalizeName(name)
+    return scope == null ? normalized : `${scope}!${normalized}`
+}
+
 // listNamedRanges returns every named range in the doc, paired with its
-// Y.Map key (the normalized name). Stable order: sorted by key so the
-// list UI renders deterministically. Returns [] when the map is empty
-// or absent.
+// Y.Map key. Stable order: by normalized name, then the workbook name
+// before sheet names, so the list UI renders deterministically. Returns
+// [] when the map is empty or absent.
 export function listNamedRanges(doc: Y.Doc): Array<{ key: NamedRangeKey; range: NamedRange }> {
     const map = doc.getMap<Y.Map<unknown>>(NAMED_RANGES_MAP)
     const out: Array<{ key: NamedRangeKey; range: NamedRange }> = []
@@ -109,34 +128,50 @@ export function listNamedRanges(doc: Y.Doc): Array<{ key: NamedRangeKey; range: 
         const r = readNamedRange(entry)
         if (r != null) out.push({ key, range: r })
     })
-    out.sort((a, b) => a.key.localeCompare(b.key))
+    out.sort(
+        (a, b) =>
+            normalizeName(a.range.name).localeCompare(normalizeName(b.range.name)) ||
+            (a.range.scope ?? '').localeCompare(b.range.scope ?? '')
+    )
     return out
 }
 
-// findExistingKey returns the existing key under `name` (case-insensitive)
-// or null if no entry exists. Used by mutation helpers to decide whether
-// to overwrite vs. reject as a duplicate.
-export function findExistingKey(doc: Y.Doc, name: string): NamedRangeKey | null {
-    const key = normalizeName(name)
+// findExistingKey returns the key of the entry named `name`
+// (case-insensitive) in `scope`, or null if there is none. Scans the
+// map, so it also finds a sheet name stored under its bare name.
+export function findExistingKey(
+    doc: Y.Doc,
+    name: string,
+    scope: string | null
+): NamedRangeKey | null {
+    const normalized = normalizeName(name)
     const map = doc.getMap<Y.Map<unknown>>(NAMED_RANGES_MAP)
-    return map.has(key) ? key : null
+    let found: NamedRangeKey | null = null
+    map.forEach((entry, key) => {
+        if (found != null) return
+        const r = readNamedRange(entry)
+        if (r != null && r.scope === scope && normalizeName(r.name) === normalized) found = key
+    })
+    return found
 }
 
-// writeNamedRange persists a NamedRange into the doc under its
-// normalized key, replacing any existing entry. Callers must wrap this
-// in a Y.Doc transaction tagged NAMED_RANGES_ORIGIN — the bridge relies
-// on the origin to skip its own observer.
+// writeNamedRange persists a NamedRange into the doc under
+// namedRangeKey(name, scope), replacing the entry for that name in that
+// scope. Callers must wrap this in a Y.Doc transaction tagged
+// NAMED_RANGES_ORIGIN — the bridge relies on the origin to skip its own
+// observer.
 //
-// Returns the normalized key written. Throws if the name fails
-// validation; the form layer is expected to validate first and only
-// reach this on the happy path.
+// Returns the key written. Throws if the name fails validation; the
+// form layer is expected to validate first and only reach this on the
+// happy path.
 export function writeNamedRange(doc: Y.Doc, range: NamedRange): NamedRangeKey {
     const result = validateName(range.name)
     if (!result.ok) {
         throw new Error(`Invalid named range: ${result.reason}`)
     }
-    const key = normalizeName(range.name)
+    const key = namedRangeKey(range.name, range.scope)
     const map = doc.getMap<Y.Map<unknown>>(NAMED_RANGES_MAP)
+    moveOtherScopeEntry(map, key, range.scope)
     const entry = new Y.Map<unknown>()
     entry.set('name', range.name.trim())
     entry.set('expression', range.expression)
@@ -148,6 +183,20 @@ export function writeNamedRange(doc: Y.Doc, range: NamedRange): NamedRangeKey {
     return key
 }
 
+// moveOtherScopeEntry moves an entry of another scope out of `key` to
+// its own scoped key. Only a sheet name stored under its bare name (a
+// doc written before scoped keys) can sit there.
+function moveOtherScopeEntry(map: Y.Map<Y.Map<unknown>>, key: NamedRangeKey, scope: string | null) {
+    const current = readNamedRange(map.get(key))
+    if (current == null || current.scope === scope) return
+    const moved = new Y.Map<unknown>()
+    map.get(key)?.forEach((v, k) => {
+        moved.set(k, v)
+    })
+    map.delete(key)
+    map.set(namedRangeKey(current.name, current.scope), moved)
+}
+
 // removeNamedRangeByKey removes a named range by its normalized key.
 // No-op when no entry exists. Like writeNamedRange, must run inside a
 // NAMED_RANGES_ORIGIN transaction.
@@ -156,39 +205,21 @@ export function removeNamedRangeByKey(doc: Y.Doc, key: NamedRangeKey): void {
     if (map.has(key)) map.delete(key)
 }
 
-// renameNamedRange changes the original-casing display name without
-// changing the canonical key (when the lowercase form is unchanged) OR
-// moves the entry to a new key (when the casing change also changes
-// the lowercase form, e.g. via diacritics — vanishingly rare for ASCII
-// names but supported for correctness). Used by the form layer when
-// the user edits a name in place.
+// updateNamedRange replaces the entry at existingKey with `range`. A
+// change of name or scope moves the entry to its new key. Used by the
+// form layer when the user edits a name. Must run inside a
+// NAMED_RANGES_ORIGIN transaction.
 //
-// Returns the new key. Returns null if the destination key collides
-// with an existing entry that isn't `existingKey`.
-export function renameNamedRange(
+// Returns the key written, or null when another entry already has that
+// name in that scope.
+export function updateNamedRange(
     doc: Y.Doc,
     existingKey: NamedRangeKey,
-    nextName: string
+    range: NamedRange
 ): NamedRangeKey | null {
-    const result = validateName(nextName)
-    if (!result.ok) {
-        throw new Error(`Invalid named range: ${result.reason}`)
-    }
+    const taken = findExistingKey(doc, range.name, range.scope)
+    if (taken != null && taken !== existingKey) return null
     const map = doc.getMap<Y.Map<unknown>>(NAMED_RANGES_MAP)
-    const entry = map.get(existingKey)
-    if (!(entry instanceof Y.Map)) return existingKey
-    const nextKey = normalizeName(nextName)
-    if (nextKey !== existingKey && map.has(nextKey)) return null
-    entry.set('name', nextName.trim())
-    if (nextKey !== existingKey) {
-        // Move the entry by clone-and-delete; Y.Map.set on a new key
-        // does not move the existing value.
-        const cloned = new Y.Map<unknown>()
-        entry.forEach((v, k) => {
-            cloned.set(k, v)
-        })
-        map.set(nextKey, cloned)
-        map.delete(existingKey)
-    }
-    return nextKey
+    if (existingKey !== namedRangeKey(range.name, range.scope)) map.delete(existingKey)
+    return writeNamedRange(doc, range)
 }

@@ -1,3 +1,4 @@
+import { pressedA11y } from '@tinycld/core/lib/a11y-state'
 import { useThemeColor } from '@tinycld/core/lib/use-app-theme'
 import {
     type Control,
@@ -335,7 +336,7 @@ function ConditionOpRow({
             onPress={onPress}
             accessibilityLabel={label}
             accessibilityRole="button"
-            accessibilityState={{ selected: isActive }}
+            {...pressedA11y(isActive)}
             className={`px-3 py-2 ${isActive ? 'bg-accent' : ''}`}
         >
             <Text

@@ -4,9 +4,9 @@ import * as Y from 'yjs'
 import { setYCellTyped } from '../tinycld/calc/hooks/use-y-cell'
 import { FormulaBridge } from '../tinycld/calc/lib/formula/bridge'
 import { HYPERFORMULA_CONFIG } from '../tinycld/calc/lib/formula/hyperformula-config'
-import type { WorkbookModel } from '../tinycld/calc/lib/workbook-types'
 import { yCellKey } from '../tinycld/calc/lib/y-cell-key'
-import { bootstrapYDocFromWorkbook, CELLS_MAP } from '../tinycld/calc/lib/y-doc-bootstrap'
+import { CELLS_MAP } from '../tinycld/calc/lib/y-doc-bootstrap'
+import { type ServerWorkbookModel, seedServerDoc } from './_server-doc'
 
 function startBridge(doc: Y.Doc): FormulaBridge {
     const hf = HyperFormula.buildEmpty(HYPERFORMULA_CONFIG)
@@ -23,8 +23,10 @@ function readRaw(doc: Y.Doc, sheetId: string, row: number, col: number): unknown
 }
 
 function setupAB(doc: Y.Doc, a: number, b: number): void {
-    const wb: WorkbookModel = { sheets: [{ name: 'Sheet1', rowCount: 5, colCount: 5, cells: {} }] }
-    bootstrapYDocFromWorkbook(doc, wb)
+    const wb: ServerWorkbookModel = {
+        sheets: [{ name: 'Sheet1', rowCount: 5, colCount: 5, cells: {} }],
+    }
+    seedServerDoc(doc, wb)
     setYCellTyped(doc, 'sheet1', 1, 1, { kind: 'number', raw: a, display: String(a) })
     setYCellTyped(doc, 'sheet1', 2, 1, { kind: 'number', raw: b, display: String(b) })
 }

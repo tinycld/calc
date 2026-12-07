@@ -21,7 +21,8 @@
 // Tombstone caveat: each set+delete pair leaves one CRDT tombstone in
 // the Y.Map. A bulk shift over N affected cells produces N tombstones
 // in one transaction. Bounded but real for long-lived sessions; see
-// y-doc-bootstrap.ts:10-20 for the suggested mitigation paths.
+// the CELLS_MAP tombstone caveat in y-doc-bootstrap.ts for the
+// suggested mitigation paths.
 //
 // Formula rewriting: every transact also rewrites refs in all formula
 // cells (across all sheets) via rewriteFormulaForMutation, so refs into

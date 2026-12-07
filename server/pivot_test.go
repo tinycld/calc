@@ -820,8 +820,7 @@ func TestPivotLayoutRoundTripsThroughSave(t *testing.T) {
 	}
 }
 
-// TestBootstrapWritesPivotsIntoDoc ports writeBootstrapPivots: each
-// pivot lands in the top-level "pivots" map in the writePivot shape the
+// TestBootstrapWritesPivotsIntoDoc: each pivot lands in the top-level "pivots" map in the writePivot shape the
 // client reads, and its target sheet's meta carries pivotId so the grid
 // renders engine output there. Without it imported pivots never reach
 // the client.

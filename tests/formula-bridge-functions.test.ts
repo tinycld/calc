@@ -4,9 +4,9 @@ import * as Y from 'yjs'
 import { setYCellTyped } from '../tinycld/calc/hooks/use-y-cell'
 import { FormulaBridge } from '../tinycld/calc/lib/formula/bridge'
 import { HYPERFORMULA_CONFIG } from '../tinycld/calc/lib/formula/hyperformula-config'
-import type { WorkbookModel } from '../tinycld/calc/lib/workbook-types'
 import { yCellKey } from '../tinycld/calc/lib/y-cell-key'
-import { bootstrapYDocFromWorkbook, CELLS_MAP } from '../tinycld/calc/lib/y-doc-bootstrap'
+import { CELLS_MAP } from '../tinycld/calc/lib/y-doc-bootstrap'
+import { type ServerWorkbookModel, seedServerDoc } from './_server-doc'
 
 function startBridge(doc: Y.Doc): FormulaBridge {
     const hf = HyperFormula.buildEmpty(HYPERFORMULA_CONFIG)
@@ -23,8 +23,10 @@ function readRaw(doc: Y.Doc, sheetId: string, row: number, col: number): unknown
 }
 
 function setupNumbers(doc: Y.Doc): void {
-    const wb: WorkbookModel = { sheets: [{ name: 'Sheet1', rowCount: 5, colCount: 5, cells: {} }] }
-    bootstrapYDocFromWorkbook(doc, wb)
+    const wb: ServerWorkbookModel = {
+        sheets: [{ name: 'Sheet1', rowCount: 5, colCount: 5, cells: {} }],
+    }
+    seedServerDoc(doc, wb)
     setYCellTyped(doc, 'sheet1', 1, 1, { kind: 'number', raw: 2, display: '2' })
     setYCellTyped(doc, 'sheet1', 2, 1, { kind: 'number', raw: 4, display: '4' })
     setYCellTyped(doc, 'sheet1', 3, 1, { kind: 'number', raw: 6, display: '6' })
@@ -67,7 +69,7 @@ describe('FormulaBridge SUM and AVERAGE', () => {
 
     it('AVERAGE on empty input is #DIV/0!', () => {
         const doc = new Y.Doc()
-        bootstrapYDocFromWorkbook(doc, {
+        seedServerDoc(doc, {
             sheets: [{ name: 'Sheet1', rowCount: 5, colCount: 5, cells: {} }],
         })
         const bridge = startBridge(doc)

@@ -3,8 +3,8 @@ import * as encoding from 'lib0/encoding'
 import { describe, expect, it } from 'vitest'
 import { readSyncMessage } from 'y-protocols/sync'
 import * as Y from 'yjs'
-import { cellKey, type WorkbookModel } from '../tinycld/calc/lib/workbook-types'
-import { bootstrapYDocFromWorkbook } from '../tinycld/calc/lib/y-doc-bootstrap'
+import { cellKey } from '../tinycld/calc/lib/workbook-types'
+import { type ServerWorkbookModel, seedServerDoc } from './_server-doc'
 
 // These tests reproduce what the realtime client actually does when a
 // SYNC_REPLY arrives: it calls y-protocols/sync.readSyncMessage on the
@@ -23,7 +23,7 @@ import { bootstrapYDocFromWorkbook } from '../tinycld/calc/lib/y-doc-bootstrap'
 // is 0) dispatches to readSyncStep1 with a buffer that's too short —
 // throwing lib0's "Unexpected end of array".
 
-function workbookWithBoldCell(): WorkbookModel {
+function workbookWithBoldCell(): ServerWorkbookModel {
     return {
         sheets: [
             {
@@ -31,8 +31,9 @@ function workbookWithBoldCell(): WorkbookModel {
                 rowCount: 2,
                 colCount: 2,
                 cells: {
-                    [cellKey(1, 1)]: { raw: 'A1', display: 'A1' },
+                    [cellKey(1, 1)]: { kind: 'string', raw: 'A1', display: 'A1' },
                     [cellKey(2, 2)]: {
+                        kind: 'string',
                         raw: 'B2',
                         display: 'B2',
                         style: { font: { bold: true } },
@@ -69,7 +70,7 @@ describe('bootstrap → SYNC_REPLY roundtrip via y-protocols/sync', () => {
 
     it('a wrapped reply from a populated server doc applies cleanly', () => {
         const serverDoc = new Y.Doc()
-        bootstrapYDocFromWorkbook(serverDoc, workbookWithBoldCell())
+        seedServerDoc(serverDoc, workbookWithBoldCell())
         const state = Y.encodeStateAsUpdate(serverDoc)
         const wrapped = wrapAsSyncStep2(state)
 

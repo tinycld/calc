@@ -1,0 +1,38 @@
+{
+    "valid": [
+        "TaxRate",
+        "_taxes",
+        "Q.Total",
+        "Greek_α",
+        "Year2023",
+        "x²",
+        "Rate1",
+        "Rx",
+        "CA",
+        "RC1x",
+        "Ж_1"
+    ],
+    "invalid": [
+        "",
+        "Q4",
+        "Tax2024",
+        "A1",
+        "xfd1048576",
+        "R4C5",
+        "RC",
+        "rc",
+        "R",
+        "C",
+        "r",
+        "c",
+        "R12",
+        "C7",
+        "1foo",
+        ".NET",
+        "²x",
+        "foo bar",
+        "foo-bar",
+        "foo+bar",
+        "a$b"
+    ]
+}

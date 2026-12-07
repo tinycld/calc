@@ -1,0 +1,66 @@
+{
+    "sheets": [
+        {
+            "name": "Data",
+            "rowCount": 4,
+            "colCount": 3,
+            "cells": {
+                "1:1": {
+                    "kind": "string",
+                    "raw": "Region",
+                    "display": "Region",
+                    "style": { "font": { "bold": true, "size": 10.5 }, "numFmt": "@" }
+                },
+                "1:2": { "kind": "string", "raw": "Sales", "display": "Sales" },
+                "2:1": { "kind": "number", "raw": 42, "display": "42" },
+                "2:2": { "kind": "number", "raw": 13.5, "display": "13.5" },
+                "3:1": { "kind": "boolean", "raw": true, "display": "TRUE" },
+                "3:2": { "kind": "date", "raw": "2024-01-15", "display": "2024-01-15" },
+                "4:1": { "kind": "formula", "raw": 55.5, "display": "55.5", "formula": "=A2+B2" },
+                "4:2": {
+                    "kind": "string",
+                    "raw": "site",
+                    "display": "site",
+                    "link": "https://example.com"
+                }
+            },
+            "color": "#FF0000",
+            "merges": [{ "anchorRow": 1, "anchorCol": 2, "rowSpan": 1, "colSpan": 2 }],
+            "frozenRows": 1,
+            "frozenCols": 1,
+            "rowHeights": { "2": 30 },
+            "colWidths": { "1": 120 },
+            "defaultRowHeight": 20,
+            "defaultColWidth": 69,
+            "hideGridLines": true
+        },
+        {
+            "name": "Pivot",
+            "rowCount": 1,
+            "colCount": 1,
+            "cells": {},
+            "hidden": true
+        }
+    ],
+    "pivots": [
+        {
+            "id": "p1",
+            "sourceRange": "Data!A1:B4",
+            "targetSheetName": "Pivot",
+            "rows": [{ "sourceColumn": "Region" }],
+            "cols": [],
+            "values": [{ "sourceColumn": "Sales", "aggregation": "sum" }],
+            "filters": [],
+            "filterSelections": {},
+            "rowGrandTotals": true,
+            "colGrandTotals": true,
+            "rowSubtotals": false,
+            "colSubtotals": false
+        }
+    ],
+    "defaultFont": { "name": "Calibri", "size": 11.5 },
+    "namedRanges": [
+        { "name": "Local", "expression": "=Data!$A$1", "scope": "sheet1" },
+        { "name": "TaxRate", "expression": "=0.085" }
+    ]
+}

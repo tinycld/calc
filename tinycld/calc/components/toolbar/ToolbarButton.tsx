@@ -1,3 +1,4 @@
+import { pressedA11y } from '@tinycld/core/lib/a11y-state'
 import { useThemeColor } from '@tinycld/core/lib/use-app-theme'
 import { useWebStyles } from '@tinycld/core/lib/use-web-styles'
 import type { ComponentType, ReactNode } from 'react'
@@ -73,7 +74,7 @@ export const ToolbarButton = forwardRef<ViewInstance, ToolbarButtonProps>(functi
             disabled={disabled}
             accessibilityLabel={label}
             accessibilityRole="button"
-            accessibilityState={{ disabled, selected: active }}
+            {...pressedA11y(active, disabled)}
             hitSlop={Platform.OS === 'web' ? undefined : { top: 6, bottom: 6, left: 4, right: 4 }}
             className={`items-center justify-center rounded ${active ? 'bg-accent' : ''}`}
             style={{ width, height: 24, marginHorizontal: 1, opacity: disabled ? 0.4 : 1 }}

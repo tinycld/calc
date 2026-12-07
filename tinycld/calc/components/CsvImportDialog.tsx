@@ -1,3 +1,4 @@
+import { choiceA11y, pressedA11y } from '@tinycld/core/lib/a11y-state'
 import { Dialog } from '@tinycld/core/ui/dialog'
 import { useCallback, useMemo, useState } from 'react'
 import { Platform, Pressable, ScrollView, Text, View } from 'react-native'
@@ -111,7 +112,7 @@ function DelimiterChooser({ value, onChange }: DelimiterChooserProps) {
                             key={choice.label}
                             accessibilityRole="button"
                             accessibilityLabel={`Delimiter ${choice.label}`}
-                            accessibilityState={{ selected: isActive }}
+                            {...pressedA11y(isActive)}
                             onPress={() => onChange(choice.id)}
                             hitSlop={
                                 Platform.OS === 'web'
@@ -175,8 +176,7 @@ interface RadioRowProps {
 function RadioRow({ label, isSelected, onPress }: RadioRowProps) {
     return (
         <Pressable
-            accessibilityRole="radio"
-            accessibilityState={{ selected: isSelected }}
+            {...choiceA11y('radio', isSelected)}
             accessibilityLabel={label}
             onPress={onPress}
             hitSlop={Platform.OS === 'web' ? undefined : { top: 6, bottom: 6, left: 4, right: 4 }}

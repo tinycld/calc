@@ -781,12 +781,28 @@ func writeModelCell(sh *xlsx.SheetEdit, row, col int, v CellValueDTO) error {
 //     via applyCommentsToFile (one-way: app → xlsx; one note per cell).
 //   - Conditional formats replace wholesale per sheet from the doc's
 //     rules (see writeConditionalFormats).
+//   - Defined names are written last (writeDefinedNames): the doc's
+//     named ranges replace the file's names calc models, judged from
+//     the pre-edit file the bootstrap read. Built-in _xlnm. names and
+//     the file names calc does not show (hidden, empty, external,
+//     stray localSheetId, invalid name) are kept, with a sheet-local
+//     name following its sheet; a doc name with the same text and scope
+//     replaces such a name. When the doc lacks the definedNamesSeeded
+//     marker (bootstrapped before calc read defined names), the file's
+//     modeled names the doc does not carry are kept too, so a first
+//     save cannot strip them.
+//
+// With no original bytes (an item with no file, or a zero-byte file,
+// opens as an empty room) the serializer starts from blankXLSX, the
+// same workbook blankfile.Register attaches at create. Its one sheet
+// takes the snapshot's first sheet as a rename, so the first save
+// writes a valid xlsx.
 //
 // Returns an error rather than empty bytes on any sheet/cell write
 // failure; the caller treats both alike.
 func serializeSnapshotToXLSX(ctx context.Context, originalBytes []byte, snap YDocSnapshot, comments []CommentRow) ([]byte, error) {
 	if len(originalBytes) == 0 {
-		return nil, errors.New("calc: serializeSnapshotToXLSX called with empty original bytes")
+		originalBytes = blankXLSX
 	}
 	// Deterministic write order: the snapshot's cells arrive in Y.Map
 	// iteration order (randomized per process), and downstream
@@ -1071,6 +1087,18 @@ func serializeSnapshotToXLSX(ctx context.Context, originalBytes []byte, snap YDo
 	// (both source ranges and target sheets) are present in the workbook
 	// by the time AddPivotTable reads header names off the source cells.
 	writePivots(f, snap.Pivots)
+
+	// The file's names are judged from the pre-edit state (orig and the
+	// on-disk sheet order), the same identity the bootstrap read them by.
+	fileNames := fileDefinedNames{
+		names:         orig.DefinedNames,
+		parsedSheets:  len(orig.Sheets),
+		diskSheets:    existingSheets,
+		diskIndexByID: diskIndexByID,
+	}
+	if err := writeDefinedNames(f, snap.NamedRanges, snap.DefinedNamesSeeded, sheetNameByID, fileNames); err != nil {
+		return nil, fmt.Errorf("write defined names: %w", err)
+	}
 
 	out, err := f.Save(ctx)
 	if err != nil {
@@ -1661,7 +1689,8 @@ func pxToExcelCharWidth(px int) float64 {
 
 // readDriveItemBytes returns the current `file` blob attached to
 // item. Returns (nil, nil) if no file is attached — callers that
-// need a non-empty XLSX should check.
+// need a non-empty XLSX should check (serializeSnapshotToXLSX falls
+// back to blankXLSX).
 func readDriveItemBytes(app core.App, item *core.Record) ([]byte, error) {
 	filename := item.GetString("file")
 	if filename == "" {

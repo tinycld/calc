@@ -5,9 +5,9 @@ import { setYCellTyped } from '../tinycld/calc/hooks/use-y-cell'
 import { FormulaBridge } from '../tinycld/calc/lib/formula/bridge'
 import { HYPERFORMULA_CONFIG } from '../tinycld/calc/lib/formula/hyperformula-config'
 import { FORMULA_ORIGIN } from '../tinycld/calc/lib/formula/origins'
-import type { WorkbookModel } from '../tinycld/calc/lib/workbook-types'
 import { yCellKey } from '../tinycld/calc/lib/y-cell-key'
-import { bootstrapYDocFromWorkbook, CELLS_MAP } from '../tinycld/calc/lib/y-doc-bootstrap'
+import { CELLS_MAP } from '../tinycld/calc/lib/y-doc-bootstrap'
+import { type ServerWorkbookModel, seedServerDoc } from './_server-doc'
 
 function startBridge(doc: Y.Doc): FormulaBridge {
     const hf = HyperFormula.buildEmpty(HYPERFORMULA_CONFIG)
@@ -19,9 +19,9 @@ function startBridge(doc: Y.Doc): FormulaBridge {
 describe('FormulaBridge origin tagging', () => {
     it('tags writebacks with FORMULA_ORIGIN', () => {
         const doc = new Y.Doc()
-        bootstrapYDocFromWorkbook(doc, {
+        seedServerDoc(doc, {
             sheets: [{ name: 'Sheet1', rowCount: 5, colCount: 5, cells: {} }],
-        } satisfies WorkbookModel)
+        } satisfies ServerWorkbookModel)
 
         const observedOrigins: unknown[] = []
         doc.on('afterTransaction', txn => {
@@ -59,9 +59,9 @@ describe('FormulaBridge origin tagging', () => {
         // would produce >1 valuesUpdated event. We assert on event count
         // by intercepting at HF.
         const doc = new Y.Doc()
-        bootstrapYDocFromWorkbook(doc, {
+        seedServerDoc(doc, {
             sheets: [{ name: 'Sheet1', rowCount: 5, colCount: 5, cells: {} }],
-        } satisfies WorkbookModel)
+        } satisfies ServerWorkbookModel)
 
         const hf = HyperFormula.buildEmpty(HYPERFORMULA_CONFIG)
         let valuesUpdatedCount = 0

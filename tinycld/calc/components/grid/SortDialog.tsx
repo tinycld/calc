@@ -1,3 +1,4 @@
+import { choiceA11y, pressedA11y } from '@tinycld/core/lib/a11y-state'
 import { useThemeColor } from '@tinycld/core/lib/use-app-theme'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { Dimensions, Platform, Pressable, ScrollView, Text, View } from 'react-native'
@@ -149,7 +150,7 @@ export function SortDialog({ doc, sheetId }: SortDialogProps) {
                                 onPress={() => setColIndex(c)}
                                 accessibilityLabel={`Column ${columnLabel(c)}`}
                                 accessibilityRole="button"
-                                accessibilityState={{ selected: isActive }}
+                                {...pressedA11y(isActive)}
                                 className={`px-3 py-2 ${isActive ? 'bg-accent' : ''}`}
                             >
                                 <Text
@@ -188,8 +189,7 @@ export function SortDialog({ doc, sheetId }: SortDialogProps) {
                 <Pressable
                     onPress={() => setHasHeader(v => !v)}
                     accessibilityLabel="Data has header row"
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: hasHeader }}
+                    {...choiceA11y('checkbox', hasHeader)}
                     hitSlop={
                         Platform.OS === 'web' ? undefined : { top: 6, bottom: 6, left: 4, right: 4 }
                     }
@@ -251,8 +251,7 @@ function RadioOption({ label, accessibilityLabel, active, onPress }: RadioOption
         <Pressable
             onPress={onPress}
             accessibilityLabel={accessibilityLabel}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: active }}
+            {...choiceA11y('radio', active)}
             hitSlop={Platform.OS === 'web' ? undefined : { top: 6, bottom: 6, left: 4, right: 4 }}
             className={`px-3 py-2 rounded border ${active ? 'bg-accent border-accent' : 'border-border'}`}
         >

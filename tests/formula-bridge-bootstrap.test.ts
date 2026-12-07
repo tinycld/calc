@@ -3,9 +3,10 @@ import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import { FormulaBridge } from '../tinycld/calc/lib/formula/bridge'
 import { HYPERFORMULA_CONFIG } from '../tinycld/calc/lib/formula/hyperformula-config'
-import { cellKey, type WorkbookModel } from '../tinycld/calc/lib/workbook-types'
+import { cellKey } from '../tinycld/calc/lib/workbook-types'
 import { yCellKey } from '../tinycld/calc/lib/y-cell-key'
-import { bootstrapYDocFromWorkbook, CELLS_MAP } from '../tinycld/calc/lib/y-doc-bootstrap'
+import { CELLS_MAP } from '../tinycld/calc/lib/y-doc-bootstrap'
+import { type ServerWorkbookModel, seedServerDoc } from './_server-doc'
 
 function startBridge(doc: Y.Doc): { bridge: FormulaBridge; hf: HyperFormula } {
     const hf = HyperFormula.buildEmpty(HYPERFORMULA_CONFIG)
@@ -24,7 +25,7 @@ function readRaw(doc: Y.Doc, sheetId: string, row: number, col: number): unknown
 describe('FormulaBridge bootstrap', () => {
     it('populates a formula cell that has no cached raw on cold start', () => {
         const doc = new Y.Doc()
-        const wb: WorkbookModel = {
+        const wb: ServerWorkbookModel = {
             sheets: [
                 {
                     name: 'Sheet1',
@@ -43,7 +44,7 @@ describe('FormulaBridge bootstrap', () => {
                 },
             ],
         }
-        bootstrapYDocFromWorkbook(doc, wb)
+        seedServerDoc(doc, wb)
 
         const { bridge } = startBridge(doc)
         try {
@@ -55,7 +56,7 @@ describe('FormulaBridge bootstrap', () => {
 
     it('overwrites a stale cached raw on cold start', () => {
         const doc = new Y.Doc()
-        const wb: WorkbookModel = {
+        const wb: ServerWorkbookModel = {
             sheets: [
                 {
                     name: 'Sheet1',
@@ -74,7 +75,7 @@ describe('FormulaBridge bootstrap', () => {
                 },
             ],
         }
-        bootstrapYDocFromWorkbook(doc, wb)
+        seedServerDoc(doc, wb)
 
         const { bridge } = startBridge(doc)
         try {
@@ -86,7 +87,7 @@ describe('FormulaBridge bootstrap', () => {
 
     it('handles multiple sheets independently', () => {
         const doc = new Y.Doc()
-        const wb: WorkbookModel = {
+        const wb: ServerWorkbookModel = {
             sheets: [
                 {
                     name: 'A',
@@ -118,7 +119,7 @@ describe('FormulaBridge bootstrap', () => {
                 },
             ],
         }
-        bootstrapYDocFromWorkbook(doc, wb)
+        seedServerDoc(doc, wb)
 
         const { bridge } = startBridge(doc)
         try {

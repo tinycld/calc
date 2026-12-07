@@ -15,8 +15,8 @@
 // Tombstone caveat: meta.get(ROW_STYLES_KEY) is Y.Map<Y.Map<unknown>>.
 // Every set on the same row key retains a CRDT tombstone for the prior
 // value. Sparse usage (10s of styled rows in a real workbook) keeps
-// this bounded — see the same caveat for cells at
-// y-doc-bootstrap.ts:11-17. If we later see hundreds of styled rows in
+// this bounded — see the same caveat for cells on CELLS_MAP in
+// y-doc-bootstrap.ts. If we later see hundreds of styled rows in
 // real workbooks the YKeyValue migration applies.
 import { LOCAL_ORIGIN } from '@tinycld/core/lib/realtime/client'
 import * as Y from 'yjs'

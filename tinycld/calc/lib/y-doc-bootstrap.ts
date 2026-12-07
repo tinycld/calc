@@ -1,8 +1,9 @@
+// Y.Doc keys and readers shared by the client. The server bootstrap
+// (server/bootstrap.go BootstrapYDocFromWorkbook) writes every room's
+// doc before the first SyncReply; the client never seeds one itself.
+
 import * as Y from 'yjs'
-import { PIVOT_SHEET_KEY } from './pivot/keys'
-import { writePivot } from './pivot/y-binding'
-import type { CellKind, CellRaw, CellStyle, WorkbookModel } from './workbook-types'
-import { yCellKey } from './y-cell-key'
+import type { CellKind, CellRaw, CellStyle } from './workbook-types'
 
 // MERGES_KEY is the per-sheet meta key holding the merged-range Y.Map.
 // Declared here (alongside SHEETS_MAP / CELLS_MAP) so merge.ts can read
@@ -41,8 +42,10 @@ export const CELLS_MAP = 'cells'
 export const STYLE_KEY = 'style'
 
 // NAMED_RANGES_MAP holds workbook-defined names ("named expressions" in
-// HyperFormula's terms). Keyed by the case-insensitive normalized name
-// (lower-cased), each value is a Y.Map with:
+// HyperFormula's terms). Keyed by namedRangeKey (lib/named-ranges/
+// y-binding.ts): the lower-cased name for a workbook name,
+// `${sheetId}!${lower-cased name}` for a sheet name. Each value is a
+// Y.Map with:
 //
 //   name:        string               // original-casing display name
 //   expression:  string               // HF raw-content form, e.g.
@@ -54,9 +57,11 @@ export const STYLE_KEY = 'style'
 //                                     //   workbook-global.
 //   comment?:    string               // optional user description.
 //
-// The bridge mirrors entries into HF via addNamedExpression on bootstrap
-// and on live add/change/remove. Names use case-insensitive uniqueness
-// within a scope, which matches HF and Excel/Sheets.
+// The server bootstrap seeds the map from the xlsx defined names, and
+// each save writes it back to them (server/named_ranges.go). The bridge
+// mirrors entries into HF via addNamedExpression on start and on live
+// add/change/remove. Names use case-insensitive uniqueness within a
+// scope, which matches HF and Excel/Sheets.
 export const NAMED_RANGES_MAP = 'namedRanges'
 
 // PIVOTS_MAP / PIVOT_SHEET_KEY are defined in ./pivot/keys.ts to keep
@@ -143,174 +148,10 @@ export interface YCellValue {
 // LINK_KEY holds a cell's hyperlink URL, beside its value and style.
 export const LINK_KEY = 'link'
 
-// bootstrapYDocFromWorkbook seeds an empty Y.Doc from a parsed
-// WorkbookModel. No production code calls it: the server bootstraps
-// every room (server/bootstrap.go BootstrapYDocFromWorkbook) before the
-// first SyncReply. Only unit tests use it, and it writes a subset of
-// the Go bootstrap's keys (no default sizes, gridlines, filter view,
-// row/col sizes, conditional formats, row styles, cell links, or the
-// workbook map).
-//
-// Sheet IDs: the parser produces an array of unnamed sheets; we assign
-// stable ids of the form `sheet${i}` so the Y.Map and Grid keying are
-// stable across reconnects.
-export function bootstrapYDocFromWorkbook(doc: Y.Doc, model: WorkbookModel): void {
-    const sheetsMap = doc.getMap<Y.Map<unknown>>(SHEETS_MAP)
-    const cellsMap = doc.getMap<Y.Map<unknown>>(CELLS_MAP)
-
-    doc.transact(() => {
-        for (let i = 0; i < model.sheets.length; i++) {
-            const sheet = model.sheets[i]
-            const sheetId = `sheet${i + 1}`
-
-            const meta = buildSheetMetaMap(sheet, i)
-            writeSheetMerges(meta, sheet)
-            sheetsMap.set(sheetId, meta)
-
-            populateSheetCells(cellsMap, sheetId, sheet)
-        }
-
-        writeBootstrapPivots(doc, sheetsMap, model)
-    })
-}
-
-// buildSheetMetaMap creates the per-sheet metadata Y.Map from a parsed
-// sheet model. Sparse optional fields (color, hidden, frozenRows,
-// frozenCols) are written only when present and non-zero so the
-// "absent = default" invariant holds for downstream readers.
-function buildSheetMetaMap(
-    sheet: WorkbookModel['sheets'][number],
-    position: number
-): Y.Map<unknown> {
-    const meta = new Y.Map<unknown>()
-    meta.set('name', sheet.name)
-    meta.set('position', position)
-    meta.set('rowCount', sheet.rowCount)
-    meta.set('colCount', sheet.colCount)
-    if (sheet.color != null && sheet.color !== '') {
-        meta.set(SHEET_COLOR_KEY, sheet.color)
-    }
-    if (sheet.hidden === true) {
-        meta.set(SHEET_HIDDEN_KEY, true)
-    }
-    if (typeof sheet.frozenRows === 'number' && sheet.frozenRows > 0) {
-        meta.set(FROZEN_ROWS_KEY, Math.floor(sheet.frozenRows))
-    }
-    if (typeof sheet.frozenCols === 'number' && sheet.frozenCols > 0) {
-        meta.set(FROZEN_COLS_KEY, Math.floor(sheet.frozenCols))
-    }
-    return meta
-}
-
-// writeSheetMerges populates the merges Y.Map on the sheet's metadata
-// Y.Map. Each entry must be a nested Y.Map so the Go snapshot decoder
-// (server/runtime.go::decodeMerges) recognizes it — see merge.ts for
-// the full explanation. Skips degenerate ranges (span < 1 or 1×1).
-// No-ops when the sheet has no merges or all entries are degenerate.
-function writeSheetMerges(meta: Y.Map<unknown>, sheet: WorkbookModel['sheets'][number]): void {
-    if (sheet.merges == null || sheet.merges.length === 0) return
-    const mergesMap = new Y.Map<Y.Map<number>>()
-    for (const m of sheet.merges) {
-        if (m.rowSpan < 1 || m.colSpan < 1) continue
-        if (m.rowSpan === 1 && m.colSpan === 1) continue
-        const entry = new Y.Map<number>()
-        entry.set('rowSpan', m.rowSpan)
-        entry.set('colSpan', m.colSpan)
-        mergesMap.set(`${m.anchorRow}:${m.anchorCol}`, entry)
-    }
-    if (mergesMap.size > 0) {
-        meta.set(MERGES_KEY, mergesMap)
-    }
-}
-
-// populateSheetCells writes one Y.Map per cell into the shared cellsMap,
-// keyed by yCellKey(sheetId, row, col). Skips entries whose local key
-// is not a valid "row:col" pair or whose row/col are non-finite.
-// `kind`/`raw`/`display` are always written; `formula` and `style` are
-// written only when present so the "absent = unset" rule applies.
-function populateSheetCells(
-    cellsMap: Y.Map<Y.Map<unknown>>,
-    sheetId: string,
-    sheet: WorkbookModel['sheets'][number]
-): void {
-    for (const [localKey, value] of Object.entries(sheet.cells)) {
-        const parts = localKey.split(':')
-        if (parts.length !== 2) continue
-        const row = Number(parts[0])
-        const col = Number(parts[1])
-        if (!Number.isFinite(row) || !Number.isFinite(col)) continue
-
-        const cell = new Y.Map<unknown>()
-        // `kind` is authoritative for what the cell IS; `raw`
-        // carries the value in a Yjs-serializable form (Dates
-        // are normalized to ISO strings upstream by the
-        // adapter). `display` is the cache of formatCell(kind,
-        // raw) so old peers (and serializers without the
-        // formatter) can render correctly without recomputing.
-        cell.set('kind', value.kind)
-        cell.set('raw', toYRaw(value.raw))
-        cell.set('display', value.display)
-        if (value.formula) {
-            cell.set('formula', value.formula)
-        }
-        if (value.style != null) {
-            const styleMap = buildStyleYMap(value.style)
-            if (styleMap != null) {
-                cell.set(STYLE_KEY, styleMap)
-            }
-        }
-        cellsMap.set(yCellKey(sheetId, row, col), cell)
-    }
-}
-
-// writeBootstrapPivots writes pivot definitions into the doc and tags
-// each pivot's target sheet meta with PIVOT_SHEET_KEY. No-ops when the
-// model has no pivots. Runs after all sheets have been committed to
-// sheetsMap so targetMeta lookups always resolve.
-function writeBootstrapPivots(
-    doc: Y.Doc,
-    sheetsMap: Y.Map<Y.Map<unknown>>,
-    model: WorkbookModel
-): void {
-    if (model.pivots == null) return
-    const sheetIdByName: Record<string, string> = {}
-    for (let i = 0; i < model.sheets.length; i++) {
-        sheetIdByName[model.sheets[i].name] = `sheet${i + 1}`
-    }
-    for (const def of model.pivots) {
-        writePivot(doc, def)
-        const targetSheetId = sheetIdByName[def.targetSheetName]
-        if (targetSheetId == null) continue
-        const targetMeta = sheetsMap.get(targetSheetId)
-        if (targetMeta instanceof Y.Map) {
-            targetMeta.set(PIVOT_SHEET_KEY, def.id)
-        }
-    }
-}
-
-// toYRaw normalizes a CellValue.raw (which may carry a JS Date from
-// the upstream parser) into a Yjs-serializable scalar. Dates are
-// converted to ISO strings; everything else passes through.
-function toYRaw(raw: CellStyle | CellRaw | Date | undefined): CellRaw {
-    if (raw == null) return null
-    if (raw instanceof Date) {
-        if (
-            raw.getUTCHours() === 0 &&
-            raw.getUTCMinutes() === 0 &&
-            raw.getUTCSeconds() === 0 &&
-            raw.getUTCMilliseconds() === 0
-        ) {
-            return raw.toISOString().slice(0, 10)
-        }
-        return raw.toISOString()
-    }
-    if (typeof raw === 'string' || typeof raw === 'number' || typeof raw === 'boolean') return raw
-    return null
-}
-
 // numberFromYRaw recovers a numeric value from a `raw` read out of the
 // Y.Doc, or null when it isn't numeric. It understands three shapes:
-//   - a native number (the TS bootstrap and formula writeback path)
+//   - a native number (a whole number from the server bootstrap, and
+//     the client's cell and formula writes)
 //   - a single-element array wrapping a number — the form the Go
 //     server bootstrap writes for FRACTIONAL numbers, because y-crdt's
 //     Go TypeMapSet accepts only int for a bare number and drops a bare
@@ -525,8 +366,7 @@ export function cloneYMapDeep(source: Y.Map<unknown>): Y.Map<unknown> {
 }
 
 // ydocSheetIds returns the array of sheet ids in the doc's `sheets`
-// Y.Map, sorted by their `position` field. Used by `useYSheets` and the
-// bootstrap-needed check.
+// Y.Map, sorted by their `position` field. Used by `useYSheets`.
 export function ydocSheetIds(doc: Y.Doc): string[] {
     const sheetsMap = doc.getMap<Y.Map<unknown>>(SHEETS_MAP)
     const entries: Array<{ id: string; position: number }> = []
@@ -536,13 +376,6 @@ export function ydocSheetIds(doc: Y.Doc): string[] {
     })
     entries.sort((a, b) => a.position - b.position)
     return entries.map(e => e.id)
-}
-
-// ydocIsEmpty returns true if the doc has no sheets yet — i.e. it has
-// not been bootstrapped. The bootstrap path is gated on this exact
-// check.
-export function ydocIsEmpty(doc: Y.Doc): boolean {
-    return doc.getMap<Y.Map<unknown>>(SHEETS_MAP).size === 0
 }
 
 // readFrozenCount reads frozenRows or frozenCols off a sheet's metadata

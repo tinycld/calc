@@ -1,3 +1,4 @@
+import { choiceA11y } from '@tinycld/core/lib/a11y-state'
 import { type Control, Controller, NumberInput, Toggle } from '@tinycld/core/ui/form'
 import { Pressable, Text, View } from 'react-native'
 import type { PrintConfig } from '../../lib/print/types'
@@ -28,8 +29,7 @@ export function PrintLayoutFields({ control }: PrintLayoutFieldsProps) {
                         <View>
                             <Pressable
                                 onPress={() => field.onChange(enabled ? null : { from: 1, to: 1 })}
-                                accessibilityRole="checkbox"
-                                accessibilityState={{ checked: enabled }}
+                                {...choiceA11y('checkbox', enabled)}
                                 className="flex-row items-center"
                             >
                                 <View

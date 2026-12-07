@@ -7,13 +7,10 @@ import {
     insertColumns,
     insertRows,
 } from '../tinycld/calc/lib/structural-mutations'
-import { cellKey, type WorkbookModel } from '../tinycld/calc/lib/workbook-types'
+import { cellKey } from '../tinycld/calc/lib/workbook-types'
 import { yCellKey } from '../tinycld/calc/lib/y-cell-key'
-import {
-    bootstrapYDocFromWorkbook,
-    CELLS_MAP,
-    readYCell,
-} from '../tinycld/calc/lib/y-doc-bootstrap'
+import { CELLS_MAP, readYCell } from '../tinycld/calc/lib/y-doc-bootstrap'
+import { type ServerWorkbookModel, seedServerDoc } from './_server-doc'
 
 // Integration tests for structural mutations + formula rewriting. The
 // per-token rewrite rules are pinned in rewrite-formula-on-mutation.test.ts;
@@ -21,9 +18,9 @@ import {
 // doc.transact as the cell shift, walks ALL sheets (not just the
 // mutated one), and is captured as a single undo step.
 
-function newDoc(model: WorkbookModel): Y.Doc {
+function newDoc(model: ServerWorkbookModel): Y.Doc {
     const doc = new Y.Doc()
-    bootstrapYDocFromWorkbook(doc, model)
+    seedServerDoc(doc, model)
     return doc
 }
 
@@ -44,7 +41,7 @@ function readRaw(doc: Y.Doc, sheetId: string, row: number, col: number): unknown
 // Build a workbook with a couple of formulas and some scalar cells.
 // Sheet1: A1=10, A2=20, A3=30, B1=formula =SUM(A1:A3), C1=formula =A1+1
 // Sheet2: B2=formula =Sheet1!A2 (cross-sheet single ref)
-function twoSheetWorkbook(): WorkbookModel {
+function twoSheetWorkbook(): ServerWorkbookModel {
     return {
         sheets: [
             {
@@ -143,7 +140,7 @@ describe('structural mutations — insertColumns', () => {
     })
 
     it('rewrites col refs at-or-right of the insert', () => {
-        const model: WorkbookModel = {
+        const model: ServerWorkbookModel = {
             sheets: [
                 {
                     name: 'Sheet1',
@@ -190,7 +187,7 @@ describe('structural mutations — deleteRows', () => {
     })
 
     it('collapses a fully-internal range to #REF!', () => {
-        const model: WorkbookModel = {
+        const model: ServerWorkbookModel = {
             sheets: [
                 {
                     name: 'Sheet1',
@@ -215,7 +212,7 @@ describe('structural mutations — deleteRows', () => {
 
 describe('structural mutations — deleteColumns', () => {
     it('shifts cells left AND rewrites formula refs', () => {
-        const model: WorkbookModel = {
+        const model: ServerWorkbookModel = {
             sheets: [
                 {
                     name: 'Sheet1',
@@ -245,7 +242,7 @@ describe('structural mutations — deleteColumns', () => {
     })
 
     it('replaces refs inside deleted cols with #REF!', () => {
-        const model: WorkbookModel = {
+        const model: ServerWorkbookModel = {
             sheets: [
                 {
                     name: 'Sheet1',
