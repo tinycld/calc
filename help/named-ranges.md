@@ -72,7 +72,7 @@ Named ranges are saved in the spreadsheet file as Excel defined names, so they a
 
 If you define a name with the same text and scope as one of these, your name replaces it when the file is saved.
 
-A constant that Calc reads as a number is saved as that number. For example, `8.5%` is saved as `0.085`, `$100` as `100`, and the date `2024-01-15` as its date serial number `45306`. When you open the file again, the name shows the number. A name's comment is not saved in the file.
+A constant that Calc reads as a number is saved as that number. For example, `8.5%` is saved as `0.085`, `$100` as `100`, and the date `2024-01-15` as its date serial number `45306`. When you open the file again, the name shows the number. An error value such as `#REF!` or `#N/A` is saved as that error. Text that starts with `'` is saved without the `'`. A name's comment is not saved in the file.
 
 ## Limits
 

@@ -76,7 +76,9 @@ Editing features:
   and scope as one of them replaces it on save. A constant is written
   as HyperFormula reads it: a percent, currency amount, date or time
   becomes the number calc evaluates (8.5% → 0.085, 2024-01-15 → serial
-  45306), so a re-seed shows that number. A name's comment is not
+  45306), so a re-seed shows that number; an error constant (`#REF!`,
+  `#N/A`, ...) becomes the bare error literal, and text that starts
+  with `'` is written without the quote. A name's comment is not
   written to the xlsx. If a file has a sheet whose part is missing,
   omnidoc skips it on import, and the sheet names of later sheets are
   put on the wrong sheet (`readNamedRanges`)

@@ -39,5 +39,22 @@
     { "input": "NaN", "refersTo": "\"NaN\"", "value": "NaN" },
     { "input": "0x10", "refersTo": "\"0x10\"", "value": "0x10" },
     { "input": "0x1p-2", "refersTo": "\"0x1p-2\"", "value": "0x1p-2" },
-    { "input": "Quarter", "refersTo": "\"Quarter\"", "value": "Quarter" }
+    { "input": "Quarter", "refersTo": "\"Quarter\"", "value": "Quarter" },
+    { "input": "'abc", "refersTo": "\"abc\"", "value": "abc" },
+    { "input": "''abc", "refersTo": "\"'abc\"", "value": "'abc" },
+    { "input": "'123", "refersTo": "\"123\"", "value": "123" },
+    { "input": "'", "refersTo": "\"\"", "value": "" },
+    { "input": "'#REF!", "refersTo": "\"#REF!\"", "value": "#REF!" },
+    { "input": "#REF!", "refersTo": "#REF!", "error": "#REF!" },
+    { "input": "#ref!", "refersTo": "#REF!", "error": "#REF!" },
+    { "input": "#N/A", "refersTo": "#N/A", "error": "#N/A" },
+    { "input": "#DIV/0!", "refersTo": "#DIV/0!", "error": "#DIV/0!" },
+    { "input": "#NAME?", "refersTo": "#NAME?", "error": "#NAME?" },
+    { "input": "#NUM!", "refersTo": "#NUM!", "error": "#NUM!" },
+    { "input": "#VALUE!", "refersTo": "#VALUE!", "error": "#VALUE!" },
+    { "input": "#SPILL!", "refersTo": "#SPILL!", "error": "#SPILL!" },
+    { "input": "#CYCLE!", "refersTo": "\"#CYCLE!\"", "error": "#CYCLE!" },
+    { "input": "#ERROR!", "refersTo": "\"#ERROR!\"", "error": "#ERROR!" },
+    { "input": "#NULL!", "refersTo": "\"#NULL!\"", "value": "#NULL!" },
+    { "input": "#FOO!", "refersTo": "\"#FOO!\"", "value": "#FOO!" }
 ]

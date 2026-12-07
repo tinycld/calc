@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { HyperFormula } from 'hyperformula'
+import { DetailedCellError, HyperFormula } from 'hyperformula'
 import { describe, expect, it } from 'vitest'
 import { HYPERFORMULA_CONFIG } from '../tinycld/calc/lib/formula/hyperformula-config'
 
@@ -10,10 +10,13 @@ import { HYPERFORMULA_CONFIG } from '../tinycld/calc/lib/formula/hyperformula-co
 // checked by the Go test). This test holds each "value" to what
 // HyperFormula, with calc's config, really reads, so the server writes
 // the number calc evaluates.
+// A case has `value` (the number, string or boolean HyperFormula reads)
+// or `error` (the error HyperFormula reads, e.g. '#REF!').
 interface ConstantCase {
     input: string
     refersTo: string
-    value: number | string | boolean
+    value?: number | string | boolean
+    error?: string
 }
 
 const cases = JSON.parse(
@@ -31,8 +34,13 @@ function evaluate(input: string): unknown {
 }
 
 describe('named-range constants match HyperFormula', () => {
-    it.each(cases)('$input', ({ input, value }) => {
+    it.each(cases)('$input', ({ input, value, error }) => {
         const got = evaluate(input)
+        if (error != null) {
+            expect(got).toBeInstanceOf(DetailedCellError)
+            expect((got as DetailedCellError).value).toBe(error)
+            return
+        }
         if (typeof value === 'number') {
             expect(typeof got).toBe('number')
             expect(got as number).toBeCloseTo(value, 9)

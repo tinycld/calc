@@ -163,6 +163,11 @@ func expressionFromRefersTo(refersTo string) string {
 
 // refersToFromExpression is the inverse of expressionFromRefersTo. A
 // constant is written the way the formula engine reads it:
+//   - an error HyperFormula reads (#REF!, #N/A, #DIV/0!, ...) as the
+//     bare Excel error literal (hfErrorLiteral); #CYCLE! and #ERROR!,
+//     which Excel has no literal for, fall through to a string;
+//   - text that starts with ' as a string without that quote ('abc →
+//     "abc"), as HyperFormula drops it;
 //   - a plain numeral as written (hfNumberRe; not Go's ParseFloat, which
 //     also takes Inf, NaN, hex floats and underscores);
 //   - a boolean as TRUE / FALSE;
@@ -181,6 +186,12 @@ func refersToFromExpression(expression string) string {
 	if rest, ok := strings.CutPrefix(text, "="); ok {
 		return strings.TrimSpace(rest)
 	}
+	if literal, ok := hfErrorLiteral(expression); ok {
+		return literal
+	}
+	if rest, ok := strings.CutPrefix(text, "'"); ok {
+		return quoteStringLiteral(rest)
+	}
 	if hfNumberRe.MatchString(text) {
 		return text
 	}
@@ -190,6 +201,10 @@ func refersToFromExpression(expression string) string {
 	if v, ok := hfConstantNumber(text); ok {
 		return excelNumber(v)
 	}
+	return quoteStringLiteral(text)
+}
+
+func quoteStringLiteral(text string) string {
 	return `"` + strings.ReplaceAll(text, `"`, `""`) + `"`
 }
 

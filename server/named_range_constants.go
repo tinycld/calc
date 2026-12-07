@@ -35,6 +35,32 @@ var (
 
 const hfNullYear = 30
 
+// hfErrors are the error values HyperFormula reads from constant text
+// (its English error names; the match is case-insensitive and on the
+// untrimmed text, as in CellContentParser's isError). The value is the
+// literal written to the xlsx: Excel's own error literal, or "" for an
+// error Excel has no literal for (#CYCLE!, #ERROR!), which is then
+// written as its text. #NULL! is an Excel error HyperFormula reads as a
+// string, so it is not here.
+var hfErrors = map[string]string{
+	"#DIV/0!": "#DIV/0!",
+	"#N/A":    "#N/A",
+	"#NAME?":  "#NAME?",
+	"#NUM!":   "#NUM!",
+	"#REF!":   "#REF!",
+	"#SPILL!": "#SPILL!",
+	"#VALUE!": "#VALUE!",
+	"#CYCLE!": "",
+	"#ERROR!": "",
+}
+
+// hfErrorLiteral returns the bare Excel error literal for a constant
+// HyperFormula reads as an error that Excel can hold.
+func hfErrorLiteral(text string) (string, bool) {
+	literal := hfErrors[strings.ToUpper(text)]
+	return literal, literal != ""
+}
+
 // hfConstantNumber returns the number HyperFormula reads from a
 // constant that is not a plain numeral: a percent ("8.5%" → 0.085), a
 // currency amount ("$100", "100$"), or a date, time or date-time (a
