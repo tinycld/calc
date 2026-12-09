@@ -1,13 +1,17 @@
 // Y.Doc read/write helpers for named ranges. The bridge layer
 // (lib/formula/bridge.ts) consumes these on bootstrap and on observed
 // edits; the hooks layer (hooks/use-named-ranges.ts) wraps the writers
-// in NAMED_RANGES_ORIGIN transactions so the bridge skips its own
-// writebacks.
+// in LOCAL_ORIGIN transactions. The bridge's observer reconciles those
+// local writes into HF too (it skips only FORMULA_ORIGIN), so every
+// writer here reaches HF by one path.
 //
 // Naming rules (enforced here so the form layer can show errors before
-// a write hits HF). The server applies the identical rule
+// a write hits HF). The server applies the same rule
 // (validNamedRangeName in server/named_ranges.go); the shared cases are
-// in server/testdata/named-range-names.json.
+// in server/testdata/named-range-names.json. One difference: the first
+// character test here reads one UTF-16 unit (trimmed[0]), so a name
+// that starts with a letter outside the Basic Multilingual Plane fails
+// here but passes on the server.
 //
 //   - Must start with a Unicode letter or `_`.
 //   - Subsequent chars: Unicode letter / Unicode number (\p{N}) / `_` / `.`.
@@ -157,9 +161,9 @@ export function findExistingKey(
 
 // writeNamedRange persists a NamedRange into the doc under
 // namedRangeKey(name, scope), replacing the entry for that name in that
-// scope. Callers must wrap this in a Y.Doc transaction tagged
-// NAMED_RANGES_ORIGIN — the bridge relies on the origin to skip its own
-// observer.
+// scope. Callers must wrap this in one Y.Doc transaction (the hooks use
+// LOCAL_ORIGIN), so the bridge's observer sees the move and the write
+// as one change.
 //
 // Returns the key written. Throws if the name fails validation; the
 // form layer is expected to validate first and only reach this on the
@@ -197,9 +201,10 @@ function moveOtherScopeEntry(map: Y.Map<Y.Map<unknown>>, key: NamedRangeKey, sco
     map.set(namedRangeKey(current.name, current.scope), moved)
 }
 
-// removeNamedRangeByKey removes a named range by its normalized key.
-// No-op when no entry exists. Like writeNamedRange, must run inside a
-// NAMED_RANGES_ORIGIN transaction.
+// removeNamedRangeByKey removes a named range by its doc key
+// (namedRangeKey: the normalized name, or `${sheetId}!name` for a sheet
+// name). No-op when no entry exists. Like writeNamedRange, must run
+// inside a transaction.
 export function removeNamedRangeByKey(doc: Y.Doc, key: NamedRangeKey): void {
     const map = doc.getMap<Y.Map<unknown>>(NAMED_RANGES_MAP)
     if (map.has(key)) map.delete(key)
@@ -207,8 +212,7 @@ export function removeNamedRangeByKey(doc: Y.Doc, key: NamedRangeKey): void {
 
 // updateNamedRange replaces the entry at existingKey with `range`. A
 // change of name or scope moves the entry to its new key. Used by the
-// form layer when the user edits a name. Must run inside a
-// NAMED_RANGES_ORIGIN transaction.
+// form layer when the user edits a name. Must run inside a transaction.
 //
 // Returns the key written, or null when another entry already has that
 // name in that scope.
@@ -219,7 +223,10 @@ export function updateNamedRange(
 ): NamedRangeKey | null {
     const taken = findExistingKey(doc, range.name, range.scope)
     if (taken != null && taken !== existingKey) return null
-    const map = doc.getMap<Y.Map<unknown>>(NAMED_RANGES_MAP)
-    if (existingKey !== namedRangeKey(range.name, range.scope)) map.delete(existingKey)
+    // Delete the edited entry even when its key is the new key: a sheet
+    // name stored under its bare name (a doc written before scoped
+    // keys) has the key of the workbook name it becomes, and
+    // writeNamedRange would otherwise move it aside as another name.
+    doc.getMap<Y.Map<unknown>>(NAMED_RANGES_MAP).delete(existingKey)
     return writeNamedRange(doc, range)
 }

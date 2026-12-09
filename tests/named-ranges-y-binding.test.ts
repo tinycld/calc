@@ -122,7 +122,7 @@ describe('writeNamedRange / readNamedRange', () => {
 })
 
 describe('listNamedRanges', () => {
-    it('returns entries sorted by key', () => {
+    it('returns entries sorted by normalized name, then scope', () => {
         const doc = new Y.Doc()
         doc.transact(() => {
             writeNamedRange(doc, { name: 'Beta', expression: '=2', scope: null })
@@ -182,6 +182,25 @@ describe('updateNamedRange', () => {
         const map = doc.getMap<Y.Map<unknown>>(NAMED_RANGES_MAP)
         expect(map.has('rate')).toBe(false)
         expect(readNamedRange(map.get('sheet1!rate'))?.scope).toBe('sheet1')
+    })
+
+    it('moves a sheet name stored under its bare name to workbook scope, not copies it', () => {
+        // Docs written before scoped keys hold a sheet name under the
+        // bare lower-cased name, which is also the new workbook key.
+        const doc = new Y.Doc()
+        const legacy = new Y.Map<unknown>()
+        legacy.set('name', 'Rate')
+        legacy.set('expression', '=2')
+        legacy.set('scope', 'sheet1')
+        doc.getMap<Y.Map<unknown>>(NAMED_RANGES_MAP).set('rate', legacy)
+
+        doc.transact(() => {
+            updateNamedRange(doc, 'rate', { name: 'Rate', expression: '=3', scope: null })
+        }, LOCAL_ORIGIN)
+        const out = listNamedRanges(doc)
+        expect(out.map(e => [e.key, e.range.scope, e.range.expression])).toEqual([
+            ['rate', null, '=3'],
+        ])
     })
 })
 
