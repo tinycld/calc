@@ -76,7 +76,7 @@ A text value in an uploaded file stays text. If Calc would read the text as a nu
 
 A constant that you type and that Calc reads as a number is saved as that number. For example, `8.5%` is saved as `0.085`, `$100` as `100`, and the date `2024-01-15` as its date serial number `45306`. When you open the file again, the name shows the number. An error value such as `#REF!` or `#N/A` is saved as that error. Text that starts with `'` is saved without the `'`.
 
-A name's comment is not saved in the file, and Calc does not read the comments of names in an uploaded file. When the names in the file must change (for example, you add, change or delete a name, or move a sheet that has names), Calc writes all the names in the file again. Excel settings of a name other than its name, value, scope and hidden setting (for example its comment, description, function category or shortcut key) are then lost, also for the names that Calc does not show.
+A name's comment is not saved in the file, and Calc does not read the comments of names in an uploaded file.
 
 ## Limits
 

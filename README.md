@@ -76,12 +76,7 @@ Editing features:
   rule, but it tests the first character as one UTF-16 unit, so it
   refuses a name that starts with a letter outside the Basic
   Multilingual Plane). A name made in the app with the same text and
-  scope as one of them replaces it on save. When the save changes the
-  defined names, it writes the whole `<definedNames>` list again with
-  only the name, definition, `localSheetId` and `hidden` of each name.
-  All other attributes (`comment`, `description`, `function`,
-  `vbProcedure`, `xlm`, `shortcutKey`, ...) are lost from every name,
-  also from the names the app does not show. When the names do not
+  scope as one of them replaces it on save. When the names do not
   change, the save does not touch them. A string-literal name in the
   file stays text: plain text shows as a constant (`Quarterly`), and
   text that HyperFormula would read as another type shows as a formula
