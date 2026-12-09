@@ -45,9 +45,12 @@ var (
 	namedRangeR1C1Re = regexp.MustCompile(`^([Rr][0-9]*([Cc][0-9]*)?|[Cc][0-9]*)$`)
 )
 
-// validNamedRangeName is the one name rule calc uses, identical to the
+// validNamedRangeName is the one name rule calc uses, the same as the
 // client's validateName (lib/named-ranges/y-binding.ts); the shared
-// cases are in testdata/named-range-names.json. A name:
+// cases are in testdata/named-range-names.json. The client tests the
+// first character as one UTF-16 unit, so it refuses a name that starts
+// with a letter outside the Basic Multilingual Plane, which passes
+// here. A name:
 //   - starts with a Unicode letter or "_";
 //   - continues with Unicode letters, Unicode numbers (\p{N}, so "x²"),
 //     "_" or ".";
@@ -90,7 +93,8 @@ func namedRangeKey(name, scope string) string {
 // owned by the features that write them, hidden names are not shown in
 // the app, external-workbook references cannot be evaluated, and a name
 // whose localSheetId is past the workbook's sheets has no sheet to
-// belong to; all of those pass through a save unchanged. sheetCount is
+// belong to; a save keeps all of those (see writeDefinedNames for the
+// attributes a rewrite loses). sheetCount is
 // the number of sheets the import read.
 func isModeledDefinedName(n xlsx.DefinedName, sheetCount int) bool {
 	if strings.HasPrefix(n.Name, "_xlnm.") || n.Hidden {
@@ -152,10 +156,15 @@ func sortNamedRanges(ranges []NamedRangeDTO) {
 
 // expressionFromRefersTo turns xlsx definition text into the doc's
 // expression form. A whole string literal ("Quarterly") becomes the
-// plain constant the app writes for text; anything else is a formula.
+// plain constant the app writes for text, but only when the formula
+// engine reads that constant back as the same text. Text it reads as
+// another type ("100", "8.5%", "TRUE", "#N/A", "'abc", "=foo", or text
+// with surrounding spaces) stays a string-literal formula (="100"), so
+// the app shows text and the save writes the same literal. Anything
+// else is a formula.
 func expressionFromRefersTo(refersTo string) string {
 	text := strings.TrimSpace(refersTo)
-	if s, ok := unquoteStringLiteral(text); ok {
+	if s, ok := unquoteStringLiteral(text); ok && s != "" && refersToFromExpression(s) == text {
 		return s
 	}
 	return "=" + text
@@ -330,8 +339,12 @@ func (fd fileDefinedNames) localSheetAfterSave(old *int, sheetNameByID map[strin
 //   - the doc's named ranges. One whose scope sheet is gone is logged
 //     and dropped.
 //
-// omnidoc's DefinedName has no comment field, so a name's comment is
-// not written to the file.
+// omnidoc's DefinedName holds only Name, RefersTo, LocalSheet and
+// Hidden, and SetDefinedNames rebuilds the whole <definedNames> list.
+// So a name's comment is not written to the file, and when the list
+// changes every other attribute (comment, description, function,
+// vbProcedure, xlm, shortcutKey, ...) is lost from every name, also
+// from the names the app does not show.
 func writeDefinedNames(f *xlsx.File, ranges []NamedRangeDTO, seeded bool, sheetNameByID map[string]string, file fileDefinedNames) error {
 	sheetIndex := map[string]int{}
 	for i, name := range f.SheetNames() {

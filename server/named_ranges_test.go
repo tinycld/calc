@@ -343,6 +343,59 @@ func TestNamedRangeReplacesFileOnlyTwin(t *testing.T) {
 	}
 }
 
+// TestNamedRangeFileStringLiteralStaysText: an xlsx string-literal name
+// stays text in the app and in the saved file, also when its text looks
+// like a number, percent, boolean, error, quote prefix or formula.
+func TestNamedRangeFileStringLiteralStaysText(t *testing.T) {
+	cases := map[string]string{
+		"Num":     `"100"`,
+		"Pct":     `"8.5%"`,
+		"Bool":    `"TRUE"`,
+		"Err":     `"#N/A"`,
+		"Quoted":  `"'abc"`,
+		"Formula": `"=foo"`,
+		"Padded":  `" x "`,
+		"Label":   `"Quarterly"`,
+		"Inner":   `"say ""hi"""`,
+	}
+	var names []xlsx.DefinedName
+	for name, refersTo := range cases {
+		names = append(names, xlsx.DefinedName{Name: name, RefersTo: refersTo})
+	}
+	original := workbookWithDefinedNames(t, names)
+	_, _, snap := importAndSnapshot(t, original)
+
+	// Text the engine would read as another type keeps its string
+	// literal as a formula; plain text stays a plain constant.
+	wantExpr := map[string]string{
+		"Num":     `="100"`,
+		"Pct":     `="8.5%"`,
+		"Bool":    `="TRUE"`,
+		"Err":     `="#N/A"`,
+		"Quoted":  `="'abc"`,
+		"Formula": `="=foo"`,
+		"Padded":  `=" x "`,
+		"Label":   "Quarterly",
+		"Inner":   `say "hi"`,
+	}
+	gotExpr := map[string]string{}
+	for _, r := range snap.NamedRanges {
+		gotExpr[r.Name] = r.Expression
+	}
+	if diff := cmp.Diff(wantExpr, gotExpr); diff != "" {
+		t.Fatalf("seeded expressions (-want +got):\n%s", diff)
+	}
+
+	// Add a name so the save rewrites the file's defined names.
+	snap.NamedRanges = append(snap.NamedRanges, NamedRangeDTO{Name: "Added", Expression: "=Data!$A$1"})
+	saved := definedNamesByName(t, saveSnapshot(t, original, snap))
+	for name, refersTo := range cases {
+		if got := saved[name].RefersTo; got != refersTo {
+			t.Errorf("%s saved as %q, want %q", name, got, refersTo)
+		}
+	}
+}
+
 // TestRefersToFromExpressionNumbers: only a plain decimal numeral is
 // written as a number; text Go's ParseFloat also accepts (Inf, NaN, hex
 // floats, underscores) is a string constant.
