@@ -67,21 +67,36 @@ Editing features:
   through the xlsx defined names: the bootstrap reads them into the
   `namedRanges` Y.Map and each save writes them back
   (`server/named_ranges.go`). These file names are not shown in the
-  app and are kept as they are (`isModeledDefinedName`): built-in
-  `_xlnm.` names, hidden names, names with an empty definition,
-  external references (a `[` in the definition), names whose
-  `localSheetId` points past the workbook's sheets, and names that fail
-  calc's name rule (`validNamedRangeName`, the same rule as the
-  client's `validateName`). A name made in the app with the same text
-  and scope as one of them replaces it on save. A constant is written
-  as HyperFormula reads it: a percent, currency amount, date or time
-  becomes the number calc evaluates (8.5% → 0.085, 2024-01-15 → serial
-  45306), so a re-seed shows that number; an error constant (`#REF!`,
-  `#N/A`, ...) becomes the bare error literal, and text that starts
-  with `'` is written without the quote. A name's comment is not
-  written to the xlsx. If a file has a sheet whose part is missing,
-  omnidoc skips it on import, and the sheet names of later sheets are
-  put on the wrong sheet (`readNamedRanges`)
+  app, and the save keeps their name, definition, scope and hidden
+  flag (`isModeledDefinedName`): built-in `_xlnm.` names, hidden
+  names, names with an empty definition, external references (a `[`
+  in the definition), names whose `localSheetId` points past the
+  workbook's sheets, and names that fail calc's name rule
+  (`validNamedRangeName`; the client's `validateName` applies the same
+  rule, but it tests the first character as one UTF-16 unit, so it
+  refuses a name that starts with a letter outside the Basic
+  Multilingual Plane). A name made in the app with the same text and
+  scope as one of them replaces it on save. When the save changes the
+  defined names, it writes the whole `<definedNames>` list again with
+  only the name, definition, `localSheetId` and `hidden` of each name.
+  All other attributes (`comment`, `description`, `function`,
+  `vbProcedure`, `xlm`, `shortcutKey`, ...) are lost from every name,
+  also from the names the app does not show. When the names do not
+  change, the save does not touch them. A string-literal name in the
+  file stays text: plain text shows as a constant (`Quarterly`), and
+  text that HyperFormula would read as another type shows as a formula
+  (`="100"`, `="8.5%"`, `="TRUE"`); the save writes the same string
+  literal again. A constant made in the app is written as HyperFormula
+  reads it: a percent, currency amount, date or time becomes the
+  number calc evaluates (8.5% → 0.085, 2024-01-15 → serial 45306), so
+  a re-seed shows that number; an error constant (`#REF!`, `#N/A`,
+  ...) becomes the bare error literal, and text that starts with `'`
+  is written without the quote. The import does not read a name's
+  Excel comment, and the save does not write the app's comment to the
+  xlsx. If a file has a sheet whose part is missing, omnidoc skips it
+  on import, and the sheet-scoped defined names of later sheets are
+  put on the wrong doc sheet (`readNamedRanges`). The save then
+  deletes the skipped sheet, because no doc sheet continues it
 - **Conditional formatting** — rule-based cell highlighting
   (`lib/conditional-format/`); rules round-trip through the xlsx
   conditional-format XML on save
@@ -627,6 +642,9 @@ server/
     named_ranges.go           named ranges ⇄ xlsx defined names (bootstrap
                               read, Y.Map encode / decode, write-back;
                               names the app does not show pass through)
+    named_range_constants.go  reads a named-range constant as HyperFormula
+                              does (number, percent, currency, date, time,
+                              error), so the save writes that value
     numfmt_date.go            isDateNumFmt — which number formats draw a
                               date or time, so save shifts those values back
     blank.xlsx                embedded blank workbook (blankfile.Register)

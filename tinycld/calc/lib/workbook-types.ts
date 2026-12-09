@@ -1,8 +1,8 @@
-// CellStyle mirrors the OOXML / SpreadsheetML cell-style shape that
-// excelize uses natively on the server side, so attributes copy
-// through with minimal translation when the server reads the source
-// .xlsx into a WorkbookModel and again when SaveRoom writes the doc
-// back out.
+// CellStyle mirrors the OOXML / SpreadsheetML cell-style shape of the
+// server's xlsx library (omnidoc pkg/xlsx; excelize is used only in
+// server tests), so attributes copy through with minimal translation
+// when the server reads the source .xlsx into a WorkbookModel and again
+// when SaveRoom writes the doc back out.
 //
 // Every field is optional, and every nested group is optional. Absence
 // is significant: a missing field means "this attribute is not tracked
@@ -11,10 +11,11 @@
 // allows the doc to carry (e.g.) only bold without overwriting an
 // existing fill color the source workbook had.
 //
-// Today only `font.bold` is wired all the way through. New attributes
-// land additively: add a field here, mirror it in CellStyle (Go),
-// teach the server reader to extract it, and teach the serializer's
-// per-group merger to apply it. Nothing in between needs to know.
+// Font, fill, alignment, borders and numFmt all round-trip
+// (server/style_map.go maps them; server/style_attribute_registry.go
+// lists every leaf for the round-trip audit). A new attribute lands
+// additively: add a field here, mirror it in CellStyle (Go,
+// snapshot.go), map it in style_map.go, and add its registry entry.
 export interface CellFont {
     bold?: boolean
     italic?: boolean

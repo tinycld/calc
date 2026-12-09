@@ -61,7 +61,7 @@ Cells that depend on a deleted name show `#NAME?` — restore with ⌘Z or redef
 
 ## Excel files
 
-Named ranges are saved in the spreadsheet file as Excel defined names, so they are kept when you download the file and open it in Excel or Sheets. Names in a file you upload show in **Data → Named ranges…**. Some names in a file are not shown, but Calc keeps them in the file:
+Named ranges are saved in the spreadsheet file as Excel defined names, so they are kept when you download the file and open it in Excel or Sheets. Names in a file you upload show in **Data → Named ranges…**. Some names in a file are not shown, but Calc keeps their name, value, scope and hidden setting in the file:
 
 - Excel's built-in names, such as a print area.
 - Hidden names.
@@ -72,7 +72,11 @@ Named ranges are saved in the spreadsheet file as Excel defined names, so they a
 
 If you define a name with the same text and scope as one of these, your name replaces it when the file is saved.
 
-A constant that Calc reads as a number is saved as that number. For example, `8.5%` is saved as `0.085`, `$100` as `100`, and the date `2024-01-15` as its date serial number `45306`. When you open the file again, the name shows the number. An error value such as `#REF!` or `#N/A` is saved as that error. Text that starts with `'` is saved without the `'`. A name's comment is not saved in the file.
+A text value in an uploaded file stays text. If Calc would read the text as a number, a date, `TRUE`, an error or a formula, the name shows it as a text formula, for example `="100"`. When the file is saved, the name keeps the same text.
+
+A constant that you type and that Calc reads as a number is saved as that number. For example, `8.5%` is saved as `0.085`, `$100` as `100`, and the date `2024-01-15` as its date serial number `45306`. When you open the file again, the name shows the number. An error value such as `#REF!` or `#N/A` is saved as that error. Text that starts with `'` is saved without the `'`.
+
+A name's comment is not saved in the file, and Calc does not read the comments of names in an uploaded file. When the names in the file must change (for example, you add, change or delete a name, or move a sheet that has names), Calc writes all the names in the file again. Excel settings of a name other than its name, value, scope and hidden setting (for example its comment, description, function category or shortcut key) are then lost, also for the names that Calc does not show.
 
 ## Limits
 
