@@ -160,8 +160,12 @@ func sortNamedRanges(ranges []NamedRangeDTO) {
 // engine reads that constant back as the same text. Text it reads as
 // another type ("100", "8.5%", "TRUE", "#N/A", "'abc", "=foo", or text
 // with surrounding spaces) stays a string-literal formula (="100"), so
-// the app shows text and the save writes the same literal. Anything
-// else is a formula.
+// the app shows text and the save writes the same literal. The empty
+// string also stays a formula (=""). "#CYCLE!" and "#ERROR!" do not:
+// refersToFromExpression writes them back as the same string literal
+// (Excel has no error literal for them), so they become plain
+// constants, and the app reads those constants as errors, not text.
+// Anything else is a formula.
 func expressionFromRefersTo(refersTo string) string {
 	text := strings.TrimSpace(refersTo)
 	if s, ok := unquoteStringLiteral(text); ok && s != "" && refersToFromExpression(s) == text {

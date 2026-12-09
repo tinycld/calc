@@ -76,12 +76,23 @@ Editing features:
   rule, but it tests the first character as one UTF-16 unit, so it
   refuses a name that starts with a letter outside the Basic
   Multilingual Plane). A name made in the app with the same text and
-  scope as one of them replaces it on save. When the names do not
-  change, the save does not touch them. A string-literal name in the
-  file stays text: plain text shows as a constant (`Quarterly`), and
-  text that HyperFormula would read as another type shows as a formula
-  (`="100"`, `="8.5%"`, `="TRUE"`); the save writes the same string
-  literal again. A constant made in the app is written as HyperFormula
+  scope as one of them replaces it on save. The save compares the
+  names it builds with the file's list, in order. It builds the
+  built-in `_xlnm.` names first, then the names the app does not show
+  in file order, then the app's names sorted by name (case ignored)
+  and then by scope. When the names do not change and the file
+  already lists them in this order, the save does not touch them. A
+  file that lists them in a different order (for example, Excel sorts
+  all names by name) gets its names written again in this order. A
+  string-literal name in the file stays text: plain text shows as a
+  constant (`Quarterly`), and text that HyperFormula would read as
+  another type shows as a formula (`="100"`, `="8.5%"`, `="TRUE"`).
+  Text that starts with `'`, text with a space at the start or end,
+  and empty text also show as a formula (`="'abc"`, `=" x "`, `=""`).
+  The save writes the same string literal again. Exception: the text
+  `#CYCLE!` or `#ERROR!` shows as a plain constant, so the app shows
+  an error, not text. Excel has no error literal for these two, so
+  the save writes the same string literal again. A constant made in the app is written as HyperFormula
   reads it: a percent, currency amount, date or time becomes the
   number calc evaluates (8.5% → 0.085, 2024-01-15 → serial 45306), so
   a re-seed shows that number; an error constant (`#REF!`, `#N/A`,

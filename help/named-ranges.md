@@ -72,7 +72,9 @@ Named ranges are saved in the spreadsheet file as Excel defined names, so they a
 
 If you define a name with the same text and scope as one of these, your name replaces it when the file is saved.
 
-A text value in an uploaded file stays text. If Calc would read the text as a number, a date, `TRUE`, an error or a formula, the name shows it as a text formula, for example `="100"`. When the file is saved, the name keeps the same text.
+A text value in an uploaded file stays text. If Calc would read the text as a number, a date, `TRUE`, an error or a formula, the name shows it as a text formula, for example `="100"`. Text that starts with `'`, text with a space at the start or end, and empty text also show as a text formula, for example `="'abc"`, `=" x "` and `=""`. When the file is saved, the name keeps the same text.
+
+Exception: the text `#CYCLE!` or `#ERROR!` shows as a plain value, so Calc shows an error, not the text. When the file is saved, the name keeps the same text.
 
 A constant that you type and that Calc reads as a number is saved as that number. For example, `8.5%` is saved as `0.085`, `$100` as `100`, and the date `2024-01-15` as its date serial number `45306`. When you open the file again, the name shows the number. An error value such as `#REF!` or `#N/A` is saved as that error. Text that starts with `'` is saved without the `'`.
 
