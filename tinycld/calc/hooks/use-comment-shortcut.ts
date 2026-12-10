@@ -1,11 +1,11 @@
 import { useEffect } from 'react'
-import { Platform } from 'react-native'
+import { Dimensions, Platform } from 'react-native'
 import { primaryAnchor } from '../lib/selection-range'
 import type { GridStoreApi } from './grid-store'
 
 // Cmd/Ctrl+Alt+M opens the comment popover on the currently-selected
 // cell. Web-only — physical Cmd+Alt on touch devices is rare and the
-// listener attaches to window, which doesn't exist on native runtimes.
+// listener attaches to the DOM window, which native runtimes do not have.
 //
 // Anchoring: keyboard-triggered popovers don't have a cursor, so we use
 // the viewport center as a conservative fallback. The Menu component
@@ -16,7 +16,6 @@ export function useCommentShortcut(store: GridStoreApi, readOnly: boolean) {
     useEffect(() => {
         if (Platform.OS !== 'web') return
         if (readOnly) return
-        if (typeof window === 'undefined') return
 
         const onKeyDown = (e: KeyboardEvent) => {
             if (!(e.metaKey || e.ctrlKey)) return
@@ -46,8 +45,8 @@ export function useCommentShortcut(store: GridStoreApi, readOnly: boolean) {
 export function openCommentOnSelection(store: GridStoreApi) {
     const anchor = primaryAnchor(store.getState().selection)
     if (anchor == null) return
-    const hasWindow = typeof window !== 'undefined'
-    const x = hasWindow ? window.innerWidth / 2 : 0
-    const y = hasWindow ? window.innerHeight / 2 : 0
-    store.getState().openCommentPopover(anchor.row, anchor.col, x, y)
+    // Dimensions, not window.innerWidth: on native `window` is the global object,
+    // which has no innerWidth, so the anchor would be NaN.
+    const { width, height } = Dimensions.get('window')
+    store.getState().openCommentPopover(anchor.row, anchor.col, width / 2, height / 2)
 }

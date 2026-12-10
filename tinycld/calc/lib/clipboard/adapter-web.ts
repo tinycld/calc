@@ -35,9 +35,7 @@ export async function writeToOsClipboard(
     const markerId = putPayload(payload)
     let osWriteOk = false
 
-    if (typeof navigator === 'undefined' || navigator.clipboard == null) {
-        return { markerId, osWriteOk }
-    }
+    if (globalThis.navigator?.clipboard == null) return { markerId, osWriteOk }
 
     const html = payloadToHtml(payload, markerId)
     const tsv = payloadToTsv(payload)
@@ -123,7 +121,7 @@ export function readFromClipboardEvent(event: ClipboardEvent): AdapterReadResult
 // preference order. Returns null when the clipboard is empty,
 // unsupported, or the read was denied.
 export async function readFromOsClipboard(): Promise<AdapterReadResult | null> {
-    if (typeof navigator === 'undefined' || navigator.clipboard == null) return null
+    if (globalThis.navigator?.clipboard == null) return null
 
     // Try the modern multi-MIME read first.
     try {

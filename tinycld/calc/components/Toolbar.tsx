@@ -25,7 +25,7 @@ import {
     Undo,
 } from 'lucide-react-native'
 import { memo } from 'react'
-import { Text, View } from 'react-native'
+import { Platform, Text, View } from 'react-native'
 import type * as Y from 'yjs'
 import type { HorizontalAlign, VerticalAlign } from '../hooks/grid/use-grid-format-controls'
 import type { BorderPresetId } from '../lib/border-presets'
@@ -149,6 +149,9 @@ export const Toolbar = memo(ToolbarImpl)
 
 const SEPARATOR: ToolbarItem = { type: 'separator' }
 
+// A DOM attribute, so web only (native has a `document` stub, so `typeof document` is no test).
+const TOOLBAR_TEST_PROPS = Platform.OS === 'web' ? { 'data-test-id': 'calc-toolbar' } : {}
+
 // The formatting row on the shared ResponsiveToolbar: what does not fit the
 // width folds into a More menu, the pickers and popovers as submenus of the
 // same rows and panels. The pivot dialog is hoisted out of its button so it
@@ -163,10 +166,7 @@ function ToolbarImpl(props: ToolbarProps) {
     const items = useToolbarItems(props, pivot)
 
     return (
-        <View
-            className="overflow-visible"
-            {...(typeof document !== 'undefined' ? { 'data-test-id': 'calc-toolbar' } : {})}
-        >
+        <View className="overflow-visible" {...TOOLBAR_TEST_PROPS}>
             <ResponsiveToolbar
                 items={items}
                 height={32}

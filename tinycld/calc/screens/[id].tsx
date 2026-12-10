@@ -10,7 +10,7 @@ import { useWorkspaceStore } from '@tinycld/core/lib/stores/workspace-store'
 import { CopyToFolderDialog } from '@tinycld/drive/components/CopyToFolderDialog'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useRef } from 'react'
-import { ActivityIndicator, Text, View } from 'react-native'
+import { ActivityIndicator, Platform, Text, View } from 'react-native'
 import type * as Y from 'yjs'
 import { Grid } from '../components/Grid'
 import { CommentsProvider } from '../components/grid/CommentsContext'
@@ -121,6 +121,9 @@ export default function CalcDetail() {
     return <CalcEditorFromMount mount={mount} sheetParam={sheetParam} />
 }
 
+// A DOM attribute, so web only (native has a `document` stub, so `typeof document` is no test).
+const HEADER_TEST_PROPS = Platform.OS === 'web' ? { 'data-test-id': 'calc-workbook-header' } : {}
+
 interface DetailContentProps {
     itemName: string
     workbookId: string
@@ -180,9 +183,7 @@ function DetailContent({ itemName, workbookId, sheetParam }: DetailContentProps)
                     <Text
                         className="text-base font-semibold text-foreground"
                         numberOfLines={1}
-                        {...(typeof document !== 'undefined'
-                            ? { 'data-test-id': 'calc-workbook-header' }
-                            : {})}
+                        {...HEADER_TEST_PROPS}
                     >
                         {itemName}
                     </Text>
