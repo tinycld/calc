@@ -33,10 +33,30 @@ export function CalcCommentDrawer({
 }: CalcCommentDrawerProps) {
     const storeIsOpen = useCommentsDrawerStore(s => s.isOpen)
     const storeDriveItemId = useCommentsDrawerStore(s => s.driveItemId)
+    // The Grid mounts this for every visitor, an anonymous share-link viewer
+    // included. Everything that needs a signed-in user (useAuth, the comment
+    // rows) lives in OpenCalcCommentDrawer, which mounts only when the drawer
+    // is opened.
+    if (!storeIsOpen || storeDriveItemId !== driveItemId) return null
+    return (
+        <OpenCalcCommentDrawer
+            driveItemId={driveItemId}
+            sheets={sheets}
+            activeSheetId={activeSheetId}
+            onActivateSheet={onActivateSheet}
+        />
+    )
+}
+
+function OpenCalcCommentDrawer({
+    driveItemId,
+    sheets,
+    activeSheetId,
+    onActivateSheet,
+}: CalcCommentDrawerProps) {
     const focusedThreadId = useCommentsDrawerStore(s => s.focusedThreadId)
     const close = useCommentsDrawerStore(s => s.close)
     const focusThread = useCommentsDrawerStore(s => s.focusThread)
-    const isOpen = storeIsOpen && storeDriveItemId === driveItemId
 
     const [calcCommentsCollection] = useStore('calc_comments')
     const { data: rows = [] } = useLiveQuery({
@@ -62,11 +82,9 @@ export function CalcCommentDrawer({
         [rows, sheetNameById]
     )
 
-    if (!isOpen) return null
-
     return (
         <CommentDrawer<CommentRow>
-            isOpen={isOpen}
+            isOpen
             onClose={close}
             groups={groups}
             currentUserId={currentUserId}
